@@ -18,7 +18,7 @@
 <main id="scene">
   <canvas id="vue" aria-label="Coureur en 3D sur une piste d’athlétisme. Glissez pour tourner autour."></canvas>
   <div id="chrono" aria-hidden="true"><b id="temps">0:00,0</b><table id="direct"><thead><tr><th></th><th>Distance</th><th>Vitesse</th><th>Pas</th></tr></thead><tbody></tbody></table><p id="ecart"></p></div>
-  <div id="geste" aria-hidden="true"><b>Demi-squat</b><p id="rep"></p><p id="consigne"></p></div>
+  <div id="geste" aria-hidden="true"><b id="geste-nom">Demi-squat</b><p id="rep"></p><p id="consigne"></p><p id="evite"></p></div>
   <div id="noms" aria-hidden="true"></div>
   <p id="charge" role="status">Chargement du coureur…</p>
   <div id="commandes">
@@ -30,7 +30,8 @@
     <div id="piste"><div id="reperes" aria-hidden="true"></div>
       <input id="curseur" type="range" min="0" max="143" step="0.01" value="0" aria-label="Moment de la course"></div>
   </div>
-  <div id="choix"><div class="choix" id="mode" role="group" aria-label="Affichage"><button type="button" data-v="course">Course</button><button type="button" data-v="mesures">Mesures</button><button type="button" data-v="squat">Squat</button></div>
+  <div id="choix"><div class="choix" id="mode" role="group" aria-label="Affichage"><button type="button" data-v="course">Course</button><button type="button" data-v="mesures">Mesures</button><button type="button" data-v="exercice">Exercices</button></div>
+  <div class="choix" id="exo" role="group" aria-label="Exercice affiché"></div>
   <div class="choix" id="qui" role="group" aria-label="Coureurs affichés"><button type="button" data-v="duo">Duo</button><button type="button" data-v="actuel">Actuel</button><button type="button" data-v="cible">Cible</button></div></div>
 </main>
 <article>
@@ -44,16 +45,24 @@
     <ol class="top">
       <li><h3>Demi-squat lourd</h3><p class="dose">4 × 4, 1 répétition en réserve, 3 min de repos</p><p class="niveau">Preuve la plus solide</p>
         <p>Barre sur le dos, descendre jusqu’à un genou à 90°, remonter le plus vite possible. En 8 semaines, des coureurs entraînés ont dépensé 5&nbsp;% d’énergie en moins à la même allure et tenu 21&nbsp;% plus longtemps à leur VMA, sans prendre de poids. Les synthèses confirment l’intérêt des charges lourdes, avec un effet moyen plus modeste.</p>
-        <button id="geste3d" class="plein" type="button">Voir le geste en 3D</button>
+        <div class="gestes"><button class="plein" type="button" data-exo="squat">Voir le geste en 3D</button></div>
         <p class="legende">La ligne jaune marque le milieu du pied&nbsp;: la barre reste à son aplomb. La charge affichée est illustrative.</p></li>
       <li><h3>Rebonds sur place</h3><p class="dose">10 × 10 s, pieds joints, genoux presque tendus</p><p class="niveau">Preuve bonne, mais discutée</p>
-        <p>Rebondir vite, avec un contact au sol très bref. Cinq minutes par jour pendant 6 semaines ont amélioré l’économie de course d’amateurs à 12 et 14&nbsp;km/h. Un autre programme de bondissements a fait gagner 2,7&nbsp;% sur 3&nbsp;km. Chez 35 coureurs masters, 10 semaines de pliométrie, 2 fois par semaine, ont réduit de 3,9&nbsp;% le coût de la course, mais sans groupe témoin. Une synthèse de 2024 ne retrouve pas d’effet net sur la performance.</p></li>
+        <p>Rebondir vite, avec un contact au sol très bref. Cinq minutes par jour pendant 6 semaines ont amélioré l’économie de course d’amateurs à 12 et 14&nbsp;km/h. Un autre programme de bondissements a fait gagner 2,7&nbsp;% sur 3&nbsp;km. Chez 35 coureurs masters, 10 semaines de pliométrie, 2 fois par semaine, ont réduit de 3,9&nbsp;% le coût de la course, mais sans groupe témoin. Une synthèse de 2024 ne retrouve pas d’effet net sur la performance.</p>
+        <div class="gestes"><button class="plein" type="button" data-exo="rebonds">Voir le geste en 3D</button></div>
+        <p class="legende">Passer au ralenti pour voir le contact&nbsp;: le talon descend sans se poser.</p></li>
       <li><h3>Extension de mollet lourde</h3><p class="dose">4 × 6, tenir 3 s en haut, genou tendu</p><p class="niveau">Preuve moyenne</p>
-        <p>Debout, avec une charge, monter sur l’avant du pied. Deux essais de 14 semaines sur la force du mollet ont réduit le coût de la course d’environ 4&nbsp;%, avec un tendon d’Achille plus rigide. Ils utilisaient des efforts sans mouvement&nbsp;: la version proposée ici en est une adaptation.</p></li>
+        <p>Debout, avec une charge, monter sur l’avant du pied. Deux essais de 14 semaines sur la force du mollet ont réduit le coût de la course d’environ 4&nbsp;%, avec un tendon d’Achille plus rigide. Ils utilisaient des efforts sans mouvement&nbsp;: la version proposée ici en est une adaptation.</p>
+        <div class="gestes"><button class="plein" type="button" data-exo="mollet">Voir le geste en 3D</button></div>
+        <p class="legende">Montré avec deux haltères. Si l’équilibre gêne, en garder un seul et poser l’autre main sur un appui.</p></li>
       <li><h3>Gainage</h3><p class="dose">3 × 40 s de planche, face et côtés</p><p class="niveau">Preuve faible à moyenne</p>
-        <p>Six semaines ont amélioré le 5&nbsp;000&nbsp;m de coureurs de 37 ans en moyenne, et 8 semaines l’économie de course d’étudiants. Un troisième essai, sur ballon, n’a rien changé à la course.</p></li>
+        <p>Six semaines ont amélioré le 5&nbsp;000&nbsp;m de coureurs de 37 ans en moyenne, et 8 semaines l’économie de course d’étudiants. Un troisième essai, sur ballon, n’a rien changé à la course.</p>
+        <div class="gestes"><button class="plein" type="button" data-exo="planche">Voir la planche de face</button><button class="plein" type="button" data-exo="cote">Voir la planche de côté</button></div>
+        <p class="legende">La ligne jaune relie les épaules aux chevilles&nbsp;: le bassin reste dessus.</p></li>
       <li><h3>Nordic pour les ischios</h3><p class="dose">2 × 5, descente freinée sur 3 à 5 s</p><p class="niveau">Preuve discutée</p>
-        <p>À genoux, chevilles bloquées, se laisser descendre vers l’avant en freinant. L’intérêt est de protéger l’arrière de la cuisse à haute vitesse. Une grande synthèse annonce moitié moins de blessures, une autre juge ce résultat non concluant. Les données viennent surtout du football.</p></li>
+        <p>À genoux, chevilles bloquées, se laisser descendre vers l’avant en freinant. L’intérêt est de protéger l’arrière de la cuisse à haute vitesse. Une grande synthèse annonce moitié moins de blessures, une autre juge ce résultat non concluant. Les données viennent surtout du football.</p>
+        <div class="gestes"><button class="plein" type="button" data-exo="nordic">Voir le geste en 3D</button></div>
+        <p class="legende">Des épaules aux genoux, le corps reste droit. Les mains amortissent la fin de la descente, puis aident à remonter.</p></li>
     </ol>
     <h3>La semaine type</h3>
     <table class="plan semaine"><tbody><tr><td>Séance A</td><td>Demi-squat, mollet, gainage</td></tr><tr><td>Séance B</td><td>Demi-squat, rebonds, nordic</td></tr></tbody></table>

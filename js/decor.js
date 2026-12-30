@@ -122,3 +122,16 @@ export function plateau() {
   const g = new T.Group(), m = new T.Mesh(new T.BoxGeometry(2.7, .02, 1.7), new T.MeshStandardMaterial({ color: 0x3a4048, roughness: .95 }));
   m.position.y = -.01; m.receiveShadow = true; g.add(m); return g;
 }
+// Haltère court, axe selon x.
+export function haltere() {
+  const g = new T.Group(), acier = new T.MeshStandardMaterial({ color: 0xb9bec6, roughness: .32, metalness: .75 }), fonte = new T.MeshStandardMaterial({ color: 0x1f4fa3, roughness: .7 });
+  const cyl = (r, l, x, mat) => { const m = new T.Mesh(new T.CylinderGeometry(r, r, l, 32).rotateZ(Math.PI / 2), mat); m.position.x = x; m.castShadow = true; g.add(m); };
+  cyl(.014, .3, 0, acier); for (const s of [1, -1]) { cyl(.085, .055, s * .1, fonte); cyl(.065, .03, s * .1425, fonte); } return g;
+}
+// Rouleau qui bloque les chevilles, posé à la hauteur h.
+export function rouleau(h) {
+  const g = new T.Group(), mousse = new T.MeshStandardMaterial({ color: 0xb1492f, roughness: .9 }), acier = new T.MeshStandardMaterial({ color: 0xb9bec6, roughness: .4, metalness: .6 });
+  const pose = (geo, mat, x, y) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, 0); m.castShadow = m.receiveShadow = true; g.add(m); };
+  pose(new T.CylinderGeometry(.038, .038, .5, 24).rotateZ(Math.PI / 2), mousse, 0, 0); pose(new T.CylinderGeometry(.012, .012, .72, 12).rotateZ(Math.PI / 2), acier, 0, 0);
+  for (const s of [1, -1]) { pose(new T.CylinderGeometry(.014, .014, h, 12), acier, s * .34, -h / 2); pose(new T.BoxGeometry(.07, .012, .34), acier, s * .34, -h + .006); } return g;
+}

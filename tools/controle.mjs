@@ -1,9 +1,9 @@
 // Contrôle de la foulée (glissement, extension, sol) et captures d'écran.
-// Usage : PLAYWRIGHT_DIR=… node tools/controle.mjs URL DOSSIER foulee|cycle|vues|mesures|texte|squat|squat-mobile|bas|mobile|lecture|gros|apercu (à lancer en parallèle)
+// Usage : PLAYWRIGHT_DIR=… node tools/controle.mjs URL DOSSIER foulee|cycle|vues|mesures|texte|squat|exercices|gestes [nom]|exercices-mobile|bas|mobile|lecture|gros|apercu (à lancer en parallèle)
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 const { chromium } = createRequire(process.env.PLAYWRIGHT_DIR ? process.env.PLAYWRIGHT_DIR + '/' : import.meta.url)('playwright');
-const [url, out, quoi = 'foulee'] = process.argv.slice(2); mkdirSync(out, { recursive: true });
+const [url, out, quoi = 'foulee', lequel] = process.argv.slice(2); mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const mob = quoi === 'mobile', p = await b.newPage({ viewport: mob ? { width: 390, height: 844 } : { width: 1440, height: 860 }, reducedMotion: 'reduce' });
 p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text())) console.log(m.type(), m.text().slice(0, 600)); });
@@ -31,7 +31,7 @@ if (quoi === 'foulee') {
   await p.setViewportSize({ width: 390, height: 844 }); await p.evaluate(() => scrollTo(0, document.querySelector('.top').offsetTop - 560)); await p.screenshot({ path: `${out}/texte-m.png` });
   console.log('débordement', await p.evaluate(() => document.documentElement.scrollWidth - innerWidth));
 } else if (quoi === 'squat') {
-  await p.evaluate(() => __app.mode('squat'));
+  await p.evaluate(() => __app.exercice('squat'));
   console.log(await p.evaluate(() => {
     const c = __app.COUREURS[0].corps, r = { pied: 0, barre: 0, main: 0, genouBas: 0 }, f0 = c.W[c.id.foot_L].clone(); let f = null; const v = f0.clone();
     for (let i = 0; i <= 50; i++) {
@@ -40,11 +40,29 @@ if (quoi === 'foulee') {
     }
     return JSON.stringify(r);
   }));
-  await img('squat-haut', () => { __app.HALTERE.t = .5; }); await img('squat-bas', () => { __app.HALTERE.t = 3.4; });
+  await img('squat-haut', () => { __app.ATELIER.t = .5; }); await img('squat-bas', () => { __app.ATELIER.t = 3.4; });
   await img('squat-face', () => __app.vue('face', true)); await img('squat-dos', () => __app.vue('dos', true));
-} else if (quoi === 'squat-mobile') {
-  await p.setViewportSize({ width: 390, height: 844 }); await img('sm-course', () => { __app.etat.t = 45; }); await img('sm-bas', () => { document.getElementById('geste3d').click(); __app.HALTERE.t = 3.4; }); await img('sm-mesures', () => __app.montrer('cuisse'));
-  await img('sm-retour', () => __app.mode('course')); console.log('débordement', await p.evaluate(() => document.documentElement.scrollWidth - innerWidth));
+} else if (quoi === 'exercices') {
+  // Pour chaque geste : point le plus bas du corps par rapport au tapis (mm, négatif = enfoncé) et plus grand saut d'une articulation entre deux images (mm).
+  console.log(await p.evaluate(() => {
+    const c = __app.COUREURS[0].corps, v = c.H[0].clone(), r = [];
+    const bas = () => { c.group.updateMatrixWorld(true); const inv = c.group.matrixWorld.clone().invert(); let m = 9, o = ''; for (const n of ['peau', 'chaussures']) { const g = c[n], q = g.geometry.attributes.position; for (let i = 0; i < q.count; i += 3) { if (n === 'peau' && q.getY(i) < .06) continue; v.fromBufferAttribute(q, i); g.applyBoneTransform(i, v); g.localToWorld(v).applyMatrix4(inv); if (v.y < m) { m = v.y; o = c.meta.bones[g.geometry.attributes.skinIndex.getX(i)].name; } } } return `${Math.round((m + .012) * 1000)}(${o})`; };
+    for (const [id, x] of Object.entries(__app.EXERCICES)) {
+      __app.exercice(id); const D = { squat: 4.4, rebonds: .36, mollet: 6.8, planche: 47, cote: 47, nordic: 9 }[id]; let av = null, saut = 0, ou = 0, nan = false; const b = [];
+      for (let i = 0; i <= D * 60; i++) { x.pose(c, x.cycle(i / 60)); c.W.forEach((w, k) => { if (!Number.isFinite(w.x + w.y + w.z)) nan = true; if (av) { const d = w.distanceTo(av[k]); if (d > saut) { saut = d; ou = `${(i / 60).toFixed(2)} s ${c.meta.bones[k].name}`; } } }); av = c.W.map((w) => w.clone()); }
+      for (let i = 0; i <= 12; i++) { const t = D > 40 ? i / 2 : i * D / 12; x.pose(c, x.cycle(t)); c.ecrire(); b.push(bas()); }
+      r.push(`${id} : bas ${b.join(' ')} | saut ${Math.round(saut * 1000)} à ${ou}${nan ? ' NaN !' : ''}`);
+    }
+    return r.join('\n');
+  }));
+} else if (quoi === 'gestes') { // un seul exercice si son nom est donné en 4e argument
+  const T = { squat: [3.4], rebonds: [.08, .26], mollet: [.4, 3], planche: [1, 12], cote: [1, 12], nordic: [.5, 3.6, 5.1, 6] };
+  for (const [id, ts] of Object.entries(T)) if (!lequel || id === lequel) for (const t of ts) await img(`exo-${id}-${t}`, ([i, t]) => { __app.exercice(i); __app.ATELIER.t = t; }, [id, t], { x: 0, y: 0, width: 896, height: 860 });
+  for (const [id, t] of [['planche', 12], ['cote', 12], ['nordic', 5.9], ['mollet', 3]]) if (!lequel || id === lequel) for (const w of ['profil', 'face', 'dos']) await img(`exo-${id}-${w}`, ([i, t, w]) => { __app.exercice(i); __app.ATELIER.t = t; __app.vue(w, true); }, [id, t, w], { x: 0, y: 0, width: 896, height: 860 });
+} else if (quoi === 'exercices-mobile') {
+  await p.setViewportSize({ width: 390, height: 844 });
+  for (const [id, t] of [['squat', 3.4], ['rebonds', .29], ['mollet', 3], ['planche', 12], ['cote', 12], ['nordic', 4]]) await img(`em-${id}`, ([i, t]) => { document.querySelector(`[data-exo=${i}]`).click(); __app.ATELIER.t = t; }, [id, t]);
+  await img('em-mesures', () => __app.montrer('cuisse')); await img('em-retour', () => __app.mode('course')); console.log('débordement', await p.evaluate(() => document.documentElement.scrollWidth - innerWidth));
 } else if (quoi === 'bas') {
   await p.setViewportSize({ width: 1366, height: 660 }); await img('bas', () => { __app.etat.t = 45.5; __app.vue('profil', true); });
 } else if (quoi === 'mesures') {

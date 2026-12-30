@@ -1,5 +1,5 @@
 // Contrôle de la foulée (glissement, extension, sol) et captures d'écran.
-// Usage : PLAYWRIGHT_DIR=… node tools/controle.mjs URL DOSSIER foulee|cycle|vues|mesures|bas|mobile|lecture|gros|apercu (à lancer en parallèle)
+// Usage : PLAYWRIGHT_DIR=… node tools/controle.mjs URL DOSSIER foulee|cycle|vues|mesures|texte|bas|mobile|lecture|gros|apercu (à lancer en parallèle)
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 const { chromium } = createRequire(process.env.PLAYWRIGHT_DIR ? process.env.PLAYWRIGHT_DIR + '/' : import.meta.url)('playwright');
@@ -26,6 +26,9 @@ if (quoi === 'foulee') {
 } else if (quoi === 'vues') {
   await p.evaluate(() => { __app.etat.t = 45.5; }); await img('face', () => __app.vue('face', true)); await img('stade', () => __app.vue('stade', true));
   await img('seul', () => { __app.vue('profil', true); __app.qui('actuel'); }); await img('fini', () => { __app.qui('duo'); __app.etat.t = 130; });
+} else if (quoi === 'texte') {
+  await p.setViewportSize({ width: 1440, height: 1150 }); await img('texte', () => scrollTo(0, 190)); await p.setViewportSize({ width: 390, height: 844 }); await img('texte-m', () => scrollTo(0, 330));
+  console.log('débordement', await p.evaluate(() => document.documentElement.scrollWidth - innerWidth));
 } else if (quoi === 'bas') {
   await p.setViewportSize({ width: 1366, height: 660 }); await img('bas', () => { __app.etat.t = 45.5; __app.vue('profil', true); });
 } else if (quoi === 'mesures') {

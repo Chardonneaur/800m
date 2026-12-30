@@ -7,6 +7,9 @@ export const SOURCES = {
   hayes: ['Hayes et Caplan, 2012 : appuis et temps de contact en course de 800 et 1 500 m', 'https://doi.org/10.1080/02640414.2012.707326'],
   age: ['Économie de course et âge chez 51 coureurs, 2011', 'https://pubmed.ncbi.nlm.nih.gov/21982960/'],
   korhonen: ['Korhonen, université de Jyväskylä : âge et sprint', 'https://jyx.jyu.fi/bitstream/123456789/20350/4/9789513936136.pdf'],
+  storen: ['Støren et al., 2008 : demi-squat lourd et économie de course', 'https://doi.org/10.1249/mss.0b013e318168da2f'],
+  synthese1: ['Synthèse 2024 : renforcement et économie de course selon la vitesse', 'https://doi.org/10.1007/s40279-023-01978-y'],
+  synthese2: ['Synthèse 2024 : méthodes de renforcement et performance en demi-fond et fond', 'https://doi.org/10.1007/s40279-024-02018-z'],
   record: ['Progression du record du monde M40 du 800 m', 'https://en.wikipedia.org/wiki/Masters_M40_800_metres_world_record_progression'],
 };
 export const GROUPES = [

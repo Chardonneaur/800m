@@ -1,6 +1,6 @@
 # De 2:23 à 2:00 sur 800 m
 
-Deux coureurs en 3D (homme, 41 ans, 177 cm) courent côte à côte : l'actuel, 73 kg en 2:23, et la cible, 66 kg en 2:00. La page compare masse, tours de mesure, moteur, foulée et plan de course.
+Deux coureurs en 3D (homme, 41 ans, 177 cm) courent côte à côte : l'actuel, 73 kg en 2:23, et la cible, 66 kg en 2:00. La page donne l'exercice de renforcement prioritaire et compare masse, tours de mesure, moteur, foulée et plan de course.
 
 **Voir la page : <https://chardonneaur.github.io/800m/>**
 

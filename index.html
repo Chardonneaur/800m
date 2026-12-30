@@ -18,6 +18,7 @@
 <main id="scene">
   <canvas id="vue" aria-label="Coureur en 3D sur une piste d’athlétisme. Glissez pour tourner autour."></canvas>
   <div id="chrono" aria-hidden="true"><b id="temps">0:00,0</b><table id="direct"><thead><tr><th></th><th>Distance</th><th>Vitesse</th><th>Pas</th></tr></thead><tbody></tbody></table><p id="ecart"></p></div>
+  <div id="geste" aria-hidden="true"><b>Demi-squat</b><p id="rep"></p><p id="consigne"></p></div>
   <div id="noms" aria-hidden="true"></div>
   <p id="charge" role="status">Chargement du coureur…</p>
   <div id="commandes">
@@ -29,7 +30,7 @@
     <div id="piste"><div id="reperes" aria-hidden="true"></div>
       <input id="curseur" type="range" min="0" max="143" step="0.01" value="0" aria-label="Moment de la course"></div>
   </div>
-  <div id="choix"><div class="choix" id="mode" role="group" aria-label="Affichage"><button type="button" data-v="course">En course</button><button type="button" data-v="mesures">Mensurations</button></div>
+  <div id="choix"><div class="choix" id="mode" role="group" aria-label="Affichage"><button type="button" data-v="course">Course</button><button type="button" data-v="mesures">Mesures</button><button type="button" data-v="squat">Squat</button></div>
   <div class="choix" id="qui" role="group" aria-label="Coureurs affichés"><button type="button" data-v="duo">Duo</button><button type="button" data-v="actuel">Actuel</button><button type="button" data-v="cible">Cible</button></div></div>
 </main>
 <article>
@@ -41,6 +42,8 @@
   <section id="priorite"><h2>Renforcement : la priorité n°&nbsp;1</h2>
     <p class="exo">Le demi-squat lourd</p>
     <p>Barre sur le dos, descendre jusqu’à un angle de genou d’environ 90°, puis remonter le plus vite possible.</p>
+    <button id="geste3d" class="plein" type="button">Voir le geste en 3D</button>
+    <p class="legende">Dans la vue 3D, la ligne jaune marque le milieu du pied&nbsp;: la barre monte et descend à son aplomb. La charge affichée est illustrative.</p>
     <dl class="part"><div><dt>Séries</dt><dd>4 × 4 répétitions</dd></div><div><dt>Fréquence</dt><dd>2 fois par semaine</dd></div><div><dt>Repos</dt><dd>3 minutes</dd></div><div><dt>Charge</dt><dd>1 répétition en réserve</dd></div></dl>
     <p><strong>Pourquoi celui-là.</strong> Des coureurs entraînés l’ont ajouté seul à leur course, 3 fois par semaine pendant 8 semaines. Ils ont dépensé 5&nbsp;% d’énergie en moins à la même allure et tenu 21&nbsp;% plus longtemps à leur VMA, sans prendre de poids. C’est le besoin ici&nbsp;: plus de force à chaque appui, avec 7&nbsp;kg à perdre et le muscle à garder.</p>
     <p><strong>Pour commencer.</strong> Trois semaines en 3&nbsp;×&nbsp;8 avec une charge facile, le temps d’apprendre le geste, puis monter peu à peu vers 4&nbsp;×&nbsp;4. Éviter la veille d’une séance de piste. Arrêter en cas de douleur au dos ou au genou.</p>

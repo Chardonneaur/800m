@@ -8,7 +8,7 @@ const V = (a) => new T.Vector3(...a);
 const rot = (axis, deg) => new T.Quaternion().setFromAxisAngle(axis, deg * RAD);
 const bend = (f, t, s) => new T.Quaternion().setFromEuler(new T.Euler(f * RAD, t * RAD, -s * RAD, 'YXZ')); // flexion avant, rotation à gauche, inclinaison à gauche
 const frac = (x) => x - Math.floor(x), clamp = (x, a, b) => Math.min(Math.max(x, a), b), mix = (a, b, u) => a + (b - a) * u;
-export const SEMELLE = 0.012;
+export const SEMELLE = 0.012, RAYON_BARRE = 0.014;
 
 function frame(main, second) {
   const a = main.clone().normalize(), b = second.clone(); b.addScaledVector(a, -b.dot(a)).normalize();
@@ -177,6 +177,53 @@ class Coureur {
     for (const s of 'LR') { this.jambePose(s, o, -4, 0); this.brasPose(s, -3, 14, 20, 12, 22, 0); }
     // Pieds au sol.
     this.rootPos.y += this.H[this.id.foot_L].y - this.W[this.id.foot_L].y; this.fk(); this.ecrire();
+  }
+
+  // Point d'appui de la barre : creux des trapèzes, mesuré sur la peau au repos.
+  appuiBarre() {
+    if (!this.appui) {
+      const p = this.peau.geometry.attributes.position; let z = 9;
+      for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i)) < .1 && Math.abs(p.getY(i) - 1.45) < .02) z = Math.min(z, p.getZ(i));
+      this.appui = new T.Vector3(0, 1.45, z - RAYON_BARRE - .006).sub(this.H[this.id.spine01]);
+    }
+    return this.appui.clone().applyQuaternion(this.Q[this.id.spine01]).add(this.W[this.id.spine01]);
+  }
+
+  // Demi-squat. u : 0 debout, 1 en bas (genou à 90°). Pieds fixes, barre à l'aplomb du milieu du pied.
+  squat(u) {
+    const { l1, l2 } = this.jambe, ge = mix(6, 90, u), th = mix(3, 58, u), an = this.H[this.id.foot_L], milieu = an.z + .05;
+    const haut = l1 * Math.cos(th * RAD) + l2 * Math.cos((ge - th) * RAD), beta = -Math.asin(.085 / haut) / RAD;
+    let a = -10, b = 75, barre;
+    for (let k = 0; k < 14; k++) { // le buste s'incline juste assez pour équilibrer la charge
+      const inc = (a + b) / 2;
+      this.tronc([inc, 0, 0], [0, 0, 0], [0, 0, 0], [-inc * .62, 0, 0]); this.rootPos.copy(this.H[0]); this.fk();
+      const hip = this.W[this.id.upperleg01_L], dz = an.z - (hip.z + l1 * Math.sin(th * RAD) - l2 * Math.sin((ge - th) * RAD));
+      this.rootPos.y += an.y + haut * Math.cos(beta * RAD) - hip.y; this.rootPos.z += dz; this.fk();
+      barre = this.appuiBarre(); if (barre.z > milieu) b = inc; else a = inc;
+    }
+    for (const s of 'LR') { this.jambePose(s, { th, ge, tg: 0 }, beta, 0); this.tenir(s, barre); }
+    this.ecrire(); return { barre, genou: 180 - ge, milieu };
+  }
+
+  // Main posée sur la barre : épaule et coude résolus à deux segments, coude vers le bas.
+  tenir(s, barre) {
+    const sg = s === 'L' ? 1 : -1, n = (b) => `${b}_${s}`, h = (b) => this.H[this.id[n(b)]], m = this.main[s];
+    this.lq[this.id[n('clavicle')]].copy(rot(Yv, sg * 9)); this.fk();
+    // Paume vers l'avant, doigts par-dessus la barre.
+    const q3 = align(m.f, m.n, new T.Vector3(sg * .12, .93, .12), Z), paume = m.f.clone().multiplyScalar(.075).addScaledVector(m.n, .012 + RAYON_BARRE).applyQuaternion(q3);
+    const but = new T.Vector3(sg * .39, barre.y, barre.z).sub(paume), A = this.W[this.id[n('upperarm01')]].clone();
+    const r1 = h('lowerarm01').clone().sub(h('upperarm01')), r2 = h('wrist').clone().sub(h('lowerarm01')), a = r1.length(), b = r2.length();
+    const d = but.clone().sub(A), l = clamp(d.length(), Math.abs(a - b) + .03, (a + b) * .998); d.normalize();
+    const c = (a * a + l * l - b * b) / (2 * a * l), pole = new T.Vector3(sg * .35, -1, -.25); pole.addScaledVector(d, -pole.dot(d)).normalize();
+    const E = A.clone().addScaledVector(d, a * c).addScaledVector(pole, a * Math.sqrt(1 - c * c)), d1 = E.clone().sub(A), d2 = but.clone().sub(E);
+    const h0 = r1.clone().cross(r2).normalize(), h1 = d1.clone().cross(d2).normalize(), q1 = align(r1, h0, d1, h1), q2 = align(r2, h0, d2, h1);
+    const pq = this.Q[this.parent[this.id[n('upperarm01')]]], sw = new T.Quaternion().setFromUnitVectors(r1.clone().normalize().applyQuaternion(pq), d1.clone().normalize()).multiply(pq);
+    this.monde(n('upperarm01'), sw.slerp(q1, .5)); this.monde(n('upperarm02'), q1); this.monde(n('lowerarm01'), q2);
+    const tw = new T.Quaternion().setFromUnitVectors(r2.clone().normalize().applyQuaternion(q3), d2.clone().normalize()).multiply(q3);
+    this.monde(n('lowerarm02'), q2.clone().slerp(tw, .6)); this.monde(n('wrist'), q3);
+    for (let f = 2; f <= 5; f++) [62, 70, 45].forEach((x, i) => this.lq[this.id[`finger${f}-${i + 1}_${s}`]].setFromAxisAngle(m.pli, x * RAD));
+    [10, 20, 25].forEach((x, i) => this.lq[this.id[`finger1-${i + 1}_${s}`]].setFromAxisAngle(m.pli, x * RAD));
+    this.fk();
   }
 
   // nbPas : nombre de pas depuis le départ (un cycle = deux pas), v : vitesse en m/s, L : longueur du pas.

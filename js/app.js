@@ -1,8 +1,8 @@
 import * as T from 'three';
 import { OrbitControls } from 'three';
 import { creerCourse, longueurPas, anneau } from './course.js';
-import { charger, SEMELLE } from './coureur.js';
-import { stade, ciel } from './decor.js';
+import { charger, SEMELLE, RAYON_BARRE } from './coureur.js';
+import { stade, ciel, barre, plateau } from './decor.js';
 import { GROUPES, SOURCES } from './donnees.js';
 
 const $ = (id) => document.getElementById(id), calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -16,7 +16,7 @@ const COUREURS = [
   { id: 'actuel', nom: 'Actuel', classe: 'actuel', fichier: 'actuel', fiche: '73 kg, 2:23', course: creerCourse(143), style: { contact: .16, maillot: 0xe07b16, dossard: '2:23' } },
   { id: 'cible', nom: 'Cible', classe: 'cible-c', fichier: 'body', fiche: '66 kg, 2:00', course: creerCourse(120), style: { contact: .135, maillot: 0x1f4fa3, dossard: '2:00' } },
 ];
-const visibles = () => COUREURS.filter((c) => etat.qui === 'duo' || etat.qui === c.id), duree = () => Math.max(...visibles().map((c) => c.course.duree));
+const visibles = () => etat.mode === 'squat' ? [COUREURS[0]] : COUREURS.filter((c) => etat.qui === 'duo' || etat.qui === c.id), duree = () => Math.max(...visibles().map((c) => c.course.duree));
 const aerien = () => etat.qui === 'duo' && etat.mode === 'course' && etat.vue === 'stade';
 
 // ------------------------------------------------------------------ contenu
@@ -70,24 +70,35 @@ canvas.addEventListener('wheel', (e) => { if (!e.ctrlKey) e.stopImmediatePropaga
 const VUES = { profil: [[-5.4, 1.25, .9], [0, .98, 0]], face: [[-.9, 1.35, 5.2], [0, .98, 0]], dos: [[.9, 1.5, -5.2], [0, .98, 0]], stade: [[16, 9, -13], [0, 1, 0]] };
 for (const c of COUREURS) { c.suiveur = new T.Group(); c.penche = new T.Group(); c.suiveur.add(c.penche); scene.add(c.suiveur); c.corps = null; }
 let vol = null;
+// Demi-squat : une série de 4 répétitions en boucle. [durée (s), consigne]
+const HALTERE = { barre: barre(RAYON_BARRE), sol: plateau(), t: 0, u: 0, etat: null };
+HALTERE.fil = new T.Mesh(new T.CylinderGeometry(.004, .004, 1.75, 6), new T.MeshBasicMaterial({ color: 0xffd23f }));
+COUREURS[0].suiveur.add(HALTERE.barre, HALTERE.sol, HALTERE.fil);
+const PHASES = [[1.3, 'Inspirer et gainer le ventre'], [2, 'Descendre lentement, talons au sol'], [.35, 'Genou à 90° : stop'], [.75, 'Remonter le plus vite possible']], REP = PHASES.reduce((s, p) => s + p[0], 0);
+function squat(t) {
+  const n = Math.floor(t / REP) % 4; let x = t % REP, i = 0; while (i < 3 && x >= PHASES[i][0]) x -= PHASES[i++][0];
+  const k = x / PHASES[i][0], doux = k * k * (3 - 2 * k); HALTERE.u = [0, doux, 1, 1 - doux][i];
+  HALTERE.etat = COUREURS[0].corps.squat(HALTERE.u); HALTERE.barre.position.copy(HALTERE.etat.barre); HALTERE.fil.position.set(-.62, .87, HALTERE.etat.milieu);
+  $('rep').textContent = `Répétition ${n + 1} sur 4`; $('consigne').textContent = PHASES[i][1];
+}
 
-const cases = () => (etat.qui === 'duo' && !aerien() ? 2 : 1), large = () => canvas.clientWidth / cases() / canvas.clientHeight;
+const cases = () => (visibles().length === 2 && !aerien() ? 2 : 1), large = () => canvas.clientWidth / cases() / canvas.clientHeight;
 function allerA(pos, cible, net) {
-  const c = new T.Vector3(...cible), p = new T.Vector3(...pos), k = Math.max(1, .68 / large()) * (etat.mode === 'course' && canvas.clientWidth < 700 ? (etat.qui === 'duo' ? 1 : 1.4) : etat.mode === 'course' && etat.qui === 'duo' ? Math.min(1.6, Math.max(1, (860 / canvas.clientHeight) ** 1.6)) : 1);
+  const c = new T.Vector3(...cible), p = new T.Vector3(...pos), k = Math.max(1, .68 / large()) * (etat.mode !== 'mesures' && canvas.clientWidth < 700 ? (etat.qui === 'duo' ? 1 : 1.4) : etat.mode === 'course' && etat.qui === 'duo' ? Math.min(1.6, Math.max(1, (860 / canvas.clientHeight) ** 1.6)) : 1);
   p.sub(c).multiplyScalar(k).add(c);
   if (net || calme) { bras.position.copy(p); orbite.target.copy(c); vol = null; } else vol = { p0: bras.position.clone(), c0: orbite.target.clone(), p, c, u: 0 };
 }
-orbite.addEventListener('start', () => { vol = null; if (etat.mode === 'course') { etat.vue = null; presse(); } });
+orbite.addEventListener('start', () => { vol = null; if (etat.mode !== 'mesures') { etat.vue = null; presse(); } });
 function presse() {
   const f = (id, v) => $(id).querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
-  f('ralenti', etat.rythme); f('vues', etat.vue); f('mode', etat.mode); f('qui', etat.qui); $('lire').textContent = etat.lecture ? 'Pause' : etat.t >= duree() ? 'Recourir' : 'Courir';
+  f('ralenti', etat.rythme); f('vues', etat.vue); f('mode', etat.mode); f('qui', etat.qui); if (etat.mode === 'squat') { $('lire').textContent = etat.lecture ? 'Pause' : 'Lire'; return; } $('lire').textContent = etat.lecture ? 'Pause' : etat.t >= duree() ? 'Recourir' : 'Courir';
   document.querySelectorAll('[data-ruban]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ruban === etat.ruban)));
 }
 function qui(q) { etat.qui = q; coureursAffiches(); rubans(); if (etat.mode === 'course') vue(etat.vue || 'profil', true); else montrer(etat.ruban); presse(); }
 function vue(v, net) { etat.vue = v; allerA(...VUES[v], net); presse(); }
 function mode(m) {
-  if (m === etat.mode) return; etat.mode = m; document.body.dataset.mode = m; etat.ruban = null; rubans();
-  if (m === 'mesures') { COUREURS.forEach((c) => c.corps?.debout()); allerA([-1.5, 1.2, 5.2], [0, .9, 0]); } else vue('profil'); presse();
+  if (m === etat.mode) return; etat.mode = m; document.body.dataset.mode = m; etat.ruban = null; rubans(); coureursAffiches();
+  if (m === 'squat') { HALTERE.t = 0; etat.lecture = !calme; etat.t = Math.min(etat.t, duree()); vue('profil'); } else if (m === 'mesures') { COUREURS.forEach((c) => c.corps?.debout()); allerA([-1.5, 1.2, 5.2], [0, .9, 0]); } else vue('profil'); presse();
 }
 const HAUT = { poitrine: 1.3, taille: 1.1, hanches: .92, cuisse: .75, genou: .55, mollet: .4, cheville: .15, bras: 1.3, avantbras: 1.15 };
 function rubans() { for (const c of COUREURS) { if (c.corps) for (const [z, m] of Object.entries(c.corps.rubans)) m.visible = z === etat.ruban; if (!etat.ruban) c.etiq.hidden = true; } }
@@ -99,7 +110,8 @@ $('ralenti').onclick = (e) => { if (e.target.dataset.v) { etat.rythme = +e.targe
 $('vues').onclick = (e) => { if (e.target.dataset.v) vue(e.target.dataset.v); };
 $('mode').onclick = (e) => { if (e.target.dataset.v) mode(e.target.dataset.v); };
 $('qui').onclick = (e) => { if (e.target.dataset.v) qui(e.target.dataset.v); };
-$('lire').onclick = () => { if (etat.t >= duree()) etat.t = 0; etat.lecture = !etat.lecture; presse(); };
+$('geste3d').onclick = () => mode('squat');
+$('lire').onclick = () => { if (etat.mode === 'course' && etat.t >= duree()) etat.t = 0; etat.lecture = !etat.lecture; presse(); };
 $('curseur').oninput = (e) => { etat.t = +e.target.value; if (etat.t >= duree()) etat.lecture = false; presse(); };
 
 // Caméra aérienne : toute la piste, dans la zone laissée libre par les commandes (`libre`, en pixels).
@@ -108,7 +120,7 @@ function cadreAerien(L, H, libre) {
   const d = Math.max(larg / (tv * L / H), prof / (tv * libre / H)) * 1.04; camera.position.set(portrait ? 0 : d * .42, d * .9, portrait ? d * .42 : 0); camera.scale.set(1, 1, 1); camera.updateMatrix(); camera.updateMatrixWorld(true); camera.lookAt(0, 0, 0); camera.updateMatrix(); camera.updateMatrixWorld(true);
 }
 function placer(c) {
-  const s = etat.mode === 'course' ? c.course.distance(etat.t) : CIB.distance(etat.t), v = c.course.vitesse(etat.t), a = anneau(s);
+  const s = etat.mode === 'course' ? c.course.distance(etat.t) : etat.mode === 'squat' ? 340 : CIB.distance(etat.t), v = c.course.vitesse(etat.t), a = anneau(s);
   c.s = s; c.v = v; c.cap = a.cap; c.suiveur.position.set(a.x, SEMELLE, a.z); c.suiveur.rotation.y = a.cap; c.penche.rotation.z = 0;
   if (c.corps && etat.mode === 'course') {
     if (v < .7 && etat.t > c.course.duree) c.corps.debout();
@@ -123,13 +135,15 @@ function placer(c) {
 let format = '';
 function image(dt) {
   const L = canvas.clientWidth, H = canvas.clientHeight, vis = visibles(), n = cases(), l = L / n, haut = aerien();
-  if (format !== `${L}/${H}/${renderer.getPixelRatio()}`) { const premier = !format; format = `${L}/${H}/${renderer.getPixelRatio()}`; renderer.setSize(L, H, false); if (!premier && etat.vue && etat.mode === 'course') allerA(...VUES[etat.vue], true); }
+  if (format !== `${L}/${H}/${renderer.getPixelRatio()}`) { const premier = !format; format = `${L}/${H}/${renderer.getPixelRatio()}`; renderer.setSize(L, H, false); if (!premier && etat.vue && etat.mode !== 'mesures') allerA(...VUES[etat.vue], true); }
   if (etat.mode === 'course' && etat.lecture) { etat.t = Math.min(duree(), etat.t + dt * etat.rythme); if (etat.t >= duree()) { etat.lecture = false; presse(); } }
-  COUREURS.forEach(placer);
+  const force = etat.mode === 'squat'; for (const o of [HALTERE.barre, HALTERE.sol, HALTERE.fil]) o.visible = force;
+  if (force && COUREURS[0].corps) { if (etat.lecture) HALTERE.t += dt * etat.rythme; squat(HALTERE.t); }
+  COUREURS.forEach(placer); if (force) { COUREURS[0].suiveur.position.y += .02; HALTERE.sol.position.y = -SEMELLE; COUREURS[0].suiveur.updateMatrixWorld(true); }
   if (vol) { vol.u = Math.min(1, vol.u + dt / .7); const u = 1 - (1 - vol.u) ** 3; bras.position.lerpVectors(vol.p0, vol.p, u); orbite.target.lerpVectors(vol.c0, vol.c, u); if (vol.u >= 1) vol = null; }
   orbite.update(); bras.updateMatrixWorld();
   // On décale l'image pour que les commandes ne cachent pas la foulée.
-  const petit = L < 700, bas = etat.mode === 'course' ? $('commandes').offsetHeight : 0, sommet = etat.mode === 'course' ? $('chrono').offsetHeight + 24 : 0,
+  const petit = L < 700, bas = etat.mode !== 'mesures' ? $('commandes').offsetHeight : 0, sommet = etat.mode === 'mesures' ? 0 : $(force ? 'geste' : 'chrono').offsetHeight + 24,
     dec = haut ? Math.round((bas - sommet) / 2) : bas ? Math.round(petit ? (bas - $('choix').offsetHeight * .75) / 2 : bas * .28 - (n === 2 ? Math.max(0, sommet + 8 - .27 * H) : 0)) : petit ? -Math.round($('choix').offsetHeight * .4) : 0;
   camera.aspect = l / H; camera.near = haut ? 60 : .1; camera.setViewOffset(l, H, 0, dec, l, H); camera.matrixAutoUpdate = false;
   $('scene').toggleAttribute('data-double', n === 2); renderer.setScissorTest(true);
@@ -139,12 +153,16 @@ function image(dt) {
     if (haut) cadreAerien(L, H, H - bas - sommet - 24); else { camera.matrix.multiplyMatrices(c.suiveur.matrixWorld, bras.matrixWorld); camera.matrix.decompose(camera.position, camera.quaternion, camera.scale); camera.updateMatrixWorld(true); }
     brume.near = haut ? 700 : 70; brume.far = haut ? 1500 : 330; voute.scale.setScalar(haut ? 2.5 : 1);
     soleil.castShadow = !haut; soleil.position.set(-7, 13, 6); soleil.target.position.set(0, .9, 0);
-    if (c) { if (etat.mode === 'mesures') soleil.position.set(-6, 9, 11).applyAxisAngle(new T.Vector3(0, 1, 0), c.cap); soleil.target.position.add(c.suiveur.position); soleil.position.add(soleil.target.position); }
+    if (c) { if (etat.mode !== 'course') soleil.position.set(-6, 9, 11).applyAxisAngle(new T.Vector3(0, 1, 0), c.cap); soleil.target.position.add(c.suiveur.position); soleil.position.add(soleil.target.position); }
     soleil.target.updateMatrixWorld(); renderer.setViewport(i * l, 0, l, H); renderer.setScissor(i * l, 0, l, H); renderer.render(scene, camera);
     // Textes posés sur l'image.
     const ecran = (p) => { p.project(camera); return [i * l + (p.x + 1) / 2 * l, (1 - p.y) / 2 * H]; };
     if (haut) for (const o of vis) { const [x, y] = ecran(o.suiveur.position.clone()); o.tag.textContent = o.nom; o.tag.style.left = `${Math.min(Math.max(x, 45), L - 45)}px`; o.tag.style.top = `${y - 36 + (o.id === 'actuel' && Math.abs(COUREURS[1].s - o.s) < 45 ? 42 : 0)}px`; }
     else { c.tag.textContent = petit ? c.fiche : `${c.nom} : ${c.fiche}`; c.tag.style.left = `${(i + .5) * l}px`; c.tag.style.top = `${H - (bas ? bas + (petit ? 50 : 66) : 56)}px`; }
+    if (force && c.corps) {
+      const [x, y] = ecran(c.suiveur.localToWorld(c.corps.W[c.corps.id.lowerleg01_R].clone())), e = c.etiq; e.hidden = false; e.textContent = `Genou : ${Math.round(HALTERE.etat.genou)}°`;
+      e.style.transform = `translate(${Math.min(x + Math.max(34, H * .06), l - e.offsetWidth - 10)}px, ${y - 17}px)`;
+    }
     if (c && c.corps && etat.ruban) {
       const m = c.corps.rubans[etat.ruban].userData, k = c.corps, p = m.centre.clone().sub(k.H[m.os]).applyQuaternion(k.Q[m.os]).add(k.W[m.os]), [x, y] = ecran(c.suiveur.localToWorld(p)), e = c.etiq, r = valeur[etat.ruban];
       e.hidden = false; e.textContent = petit && n === 2 ? r[c.id] : `${r.nom} : ${r[c.id]}`; e.style.transform = `translate(${Math.min(x + Math.min(150, l * .16), (i + 1) * l - e.offsetWidth - 10)}px, ${y - 17 + (l < 300 ? 34 : 0)}px)`;
@@ -161,5 +179,5 @@ coureursAffiches(); vue('profil', true);
 document.fonts.load('800 20px Archivo').catch(() => {}).then(async () => {
   scene.add(stade());
   try { await Promise.all(COUREURS.map(async (c) => { c.corps = await charger(c.fichier, c.style); c.penche.add(c.corps.group); })); } catch (e) { $('charge').textContent = 'Les coureurs n’ont pas pu être chargés. Rechargez la page.'; throw e; }
-  $('charge').hidden = true; window.__app = { etat, COUREURS, image, vue, mode, qui, montrer, orbite, bras }; avant = performance.now(); requestAnimationFrame(boucle);
+  $('charge').hidden = true; window.__app = { HALTERE, squat, etat, COUREURS, image, vue, mode, qui, montrer, orbite, bras }; avant = performance.now(); requestAnimationFrame(boucle);
 });

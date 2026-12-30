@@ -105,3 +105,20 @@ export function ciel() {
     vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
     fragmentShader: `varying float h; void main(){ vec3 c = mix(vec3(.80,.87,.92), vec3(.36,.57,.78), smoothstep(0., .55, h)); gl_FragColor = vec4(c, 1.); }` }));
 }
+
+// Barre olympique (2,20 m, disques de 45 cm), tapis et repère vertical du milieu du pied.
+export function barre(rayon) {
+  const g = new T.Group(), acier = new T.MeshStandardMaterial({ color: 0xb9bec6, roughness: .32, metalness: .75 });
+  const cyl = (r, l, x, mat) => { const m = new T.Mesh(new T.CylinderGeometry(r, r, l, 40).rotateZ(Math.PI / 2), mat); m.position.x = x; m.castShadow = true; g.add(m); };
+  cyl(rayon, 1.32, 0, acier);
+  for (const s of [1, -1]) {
+    cyl(.025, .43, s * .885, acier); cyl(.036, .02, s * .665, acier);
+    cyl(.225, .055, s * .71, new T.MeshStandardMaterial({ color: 0x1f4fa3, roughness: .7 })); cyl(.07, .06, s * .71, acier);
+    cyl(.16, .035, s * .76, new T.MeshStandardMaterial({ color: 0xffd23f, roughness: .7 })); cyl(.04, .04, s * .8, acier);
+  }
+  return g;
+}
+export function plateau() {
+  const g = new T.Group(), m = new T.Mesh(new T.BoxGeometry(2.7, .02, 1.7), new T.MeshStandardMaterial({ color: 0x3a4048, roughness: .95 }));
+  m.position.y = -.01; m.receiveShadow = true; g.add(m); return g;
+}

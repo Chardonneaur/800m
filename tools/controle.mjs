@@ -1,5 +1,5 @@
 // Contrôle de la foulée (glissement, extension, sol) et captures d'écran.
-// Usage : PLAYWRIGHT_DIR=… node tools/controle.mjs URL DOSSIER foulee|cycle|vues|mesures|texte|bas|mobile|lecture|gros|apercu (à lancer en parallèle)
+// Usage : PLAYWRIGHT_DIR=… node tools/controle.mjs URL DOSSIER foulee|cycle|vues|mesures|texte|squat|squat-mobile|bas|mobile|lecture|gros|apercu (à lancer en parallèle)
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 const { chromium } = createRequire(process.env.PLAYWRIGHT_DIR ? process.env.PLAYWRIGHT_DIR + '/' : import.meta.url)('playwright');
@@ -29,6 +29,21 @@ if (quoi === 'foulee') {
 } else if (quoi === 'texte') {
   await p.setViewportSize({ width: 1440, height: 1150 }); await img('texte', () => scrollTo(0, 190)); await p.setViewportSize({ width: 390, height: 844 }); await img('texte-m', () => scrollTo(0, 330));
   console.log('débordement', await p.evaluate(() => document.documentElement.scrollWidth - innerWidth));
+} else if (quoi === 'squat') {
+  await p.evaluate(() => __app.mode('squat'));
+  console.log(await p.evaluate(() => {
+    const c = __app.COUREURS[0].corps, r = { pied: 0, barre: 0, main: 0, genouBas: 0 }, f0 = c.W[c.id.foot_L].clone(); let f = null; const v = f0.clone();
+    for (let i = 0; i <= 50; i++) {
+      const e = c.squat(i / 50), w = c.W[c.id.foot_L]; f ??= w.clone(); r.pied = Math.max(r.pied, w.distanceTo(f)); r.barre = Math.max(r.barre, Math.abs(e.barre.z - e.milieu)); r.genouBas = e.genou;
+      for (const s of 'LR') { v.copy(c.H[c.id['finger3-1_' + s]]).sub(c.H[c.id['wrist_' + s]]).multiplyScalar(.8).applyQuaternion(c.Q[c.id['wrist_' + s]]).add(c.W[c.id['wrist_' + s]]); r.main = Math.max(r.main, Math.hypot(v.y - e.barre.y, v.z - e.barre.z)); }
+    }
+    return JSON.stringify(r);
+  }));
+  await img('squat-haut', () => { __app.HALTERE.t = .5; }); await img('squat-bas', () => { __app.HALTERE.t = 3.4; });
+  await img('squat-face', () => __app.vue('face', true)); await img('squat-dos', () => __app.vue('dos', true));
+} else if (quoi === 'squat-mobile') {
+  await p.setViewportSize({ width: 390, height: 844 }); await img('sm-course', () => { __app.etat.t = 45; }); await img('sm-bas', () => { document.getElementById('geste3d').click(); __app.HALTERE.t = 3.4; }); await img('sm-mesures', () => __app.montrer('cuisse'));
+  await img('sm-retour', () => __app.mode('course')); console.log('débordement', await p.evaluate(() => document.documentElement.scrollWidth - innerWidth));
 } else if (quoi === 'bas') {
   await p.setViewportSize({ width: 1366, height: 660 }); await img('bas', () => { __app.etat.t = 45.5; __app.vue('profil', true); });
 } else if (quoi === 'mesures') {

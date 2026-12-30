@@ -15,7 +15,10 @@ body { font: 400 1rem/1.55 Archivo, system-ui, sans-serif; color: var(--encre); 
 .actuel::before, .cible-c::before { content: ""; display: inline-block; width: .7em; height: .7em; margin-right: .45em; border-radius: 2px; background: var(--ambre); } .cible-c::before { background: #4d86e8; }
 #noms span { position: absolute; transform: translateX(-50%); background: var(--encre); color: #fff; font-weight: 600; padding: 5px 12px; border-radius: 4px; white-space: nowrap; pointer-events: none; }
 #scene[data-double]::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #fff; pointer-events: none; }
-[data-mode=mesures] #chrono, [data-mode=mesures] #commandes { display: none; }
+body:not([data-mode=course]) #chrono, [data-mode=mesures] #commandes, body:not([data-mode=squat]) #geste, [data-mode=squat] :is(#qui, #piste, #vues [data-v=stade]) { display: none; }
+#geste { position: absolute; left: 24px; top: 20px; z-index: 1; background: var(--encre); padding: 12px 18px; border-radius: 6px; pointer-events: none; width: 20.5rem; max-width: calc(100% - 48px); }
+#geste b { font-size: 2rem; line-height: 1; font-weight: 700; font-stretch: 75%; color: var(--jaune); } #geste p { margin-top: 5px; font-weight: 600; } #rep { font-variant-numeric: tabular-nums; }
+#geste3d { color: #fff; margin-top: 14px; padding: 0 18px; } [data-mode=squat] .rang { margin-bottom: 0; }
 #choix { position: absolute; right: 24px; top: 20px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; z-index: 1; }
 .choix { display: flex; background: var(--encre); border-radius: 6px; padding: 3px; }
 button { font: inherit; font-size: .92rem; font-weight: 600; font-stretch: 92%; border: 0; cursor: pointer; color: #fff; background: none; min-height: 40px; padding: 0 13px; border-radius: 4px; white-space: nowrap; }
@@ -68,7 +71,7 @@ article ul { padding-left: 1.1em; } article li { margin-top: 9px; } .sources { f
   article { padding: 32px 20px 48px; max-width: 44rem; margin: auto; } h1 { font-size: 3rem; }
 }
 @media (max-width: 640px) {
-  #scene { height: 66svh; min-height: 470px; } button { padding: 0 10px; font-size: .86rem; } #mode { flex-direction: column; } #choix button { min-height: 36px; } [data-mode=mesures] #choix { left: 12px; flex-direction: row; justify-content: space-between; } [data-mode=mesures] #mode { flex-direction: row; } [data-mode=mesures] #choix button { padding: 0 8px; } #direct thead, #direct :is(td, th):nth-child(n+3) { display: none; } #direct td { min-width: 4.2em; padding-left: 10px; font-size: .9rem; } #ecart { font-size: .9rem; margin-top: 2px; }
+  #scene { height: 66svh; min-height: 470px; } button { padding: 0 10px; font-size: .86rem; } #choix button { min-height: 36px; padding: 0 8px; } [data-mode=mesures] #choix { left: 12px; flex-direction: row; justify-content: space-between; } #geste { left: 12px; top: 64px; padding: 9px 12px; max-width: calc(100% - 24px); } #geste b { font-size: 1.5rem; } #geste p { font-size: .92rem; margin-top: 2px; } #direct thead, #direct :is(td, th):nth-child(n+3) { display: none; } #direct td { min-width: 4.2em; padding-left: 10px; font-size: .9rem; } #ecart { font-size: .9rem; margin-top: 2px; }
   #noms span { font-size: .84rem; padding: 3px 8px; } .tete { grid-template-columns: minmax(0, 1fr) 6.6rem 6.3rem; gap: 0 8px; } .tete .cible { font-size: 1.1rem; font-stretch: 75%; } .tete .act { font-size: .95rem; font-stretch: 75%; }
   .rang { gap: 6px; margin-bottom: 6px; } #vues { margin-left: 0; } .plein { min-width: 74px; min-height: 40px; order: 3; margin-left: auto; } #ralenti { order: 1; } #vues { order: 2; }
   #piste { height: 46px; } #reperes span { font-size: .74rem; padding-right: 4px; } #reperes b { display: none; } #curseur::-webkit-slider-thumb { height: 46px; } #curseur::-moz-range-thumb { height: 46px; }

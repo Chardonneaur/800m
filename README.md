@@ -9,7 +9,8 @@ Deux coureurs en 3D (homme, 41 ans, 177 cm) courent côte à côte : l'actuel, 7
 ## Ce qui est modélisé
 
 - **Les corps** : maillage humain mis à 177 cm, dont chaque tour est mesuré puis ajusté. Les volumes correspondent à 73,0 kg (actuel) et 66,4 kg (cible).
-- **Trois affichages** : duo, actuel seul ou cible seule, en course ou en mensurations. En duo, la vue « Stade » montre l'écart sur la piste.
+- **Trois affichages** : duo, actuel seul ou cible seule, en course ou en mensurations. 
+- **Le demi-squat** : 4 répétitions animées, genou à 90°, barre maintenue à l'aplomb du milieu du pied. En duo, la vue « Stade » montre l'écart sur la piste.
 - **La foulée** : 2,00 m par pas et 200 pas par minute à 2:00, environ 1,83 m et 183 à 2:23, avant-pied immobile au sol pendant l'appui, inclinaison dans les virages.
 - **La course** : piste de 400 m aux cotes officielles, passages à 28,6 / 59,0 / 1:29,8 / 2:00,0.
 

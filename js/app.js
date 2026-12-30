@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { OrbitControls } from 'three';
-import { DUREE, splits, distance, vitesse, longueurPas, pas, anneau } from './course.js';
+import { creerCourse, longueurPas, anneau } from './course.js';
 import { charger, SEMELLE } from './coureur.js';
 import { stade, ciel } from './decor.js';
 import { GROUPES, SOURCES } from './donnees.js';
@@ -9,26 +9,46 @@ const $ = (id) => document.getElementById(id), calme = matchMedia('(prefers-redu
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const fr = (x, d = 1) => x.toFixed(d).replace('.', ',');
 const mmss = (t) => { const d = Math.round(t * 10), m = Math.floor(d / 600); return `${m}:${String(Math.floor((d % 600) / 10)).padStart(2, '0')},${d % 10}`; };
-const etat = { mode: 'course', t: 0, rythme: 1, lecture: !calme, vue: 'profil', ruban: null, vues: null };
+const etat = { mode: 'course', qui: 'duo', t: 0, rythme: 1, lecture: !calme, vue: 'profil', ruban: null };
+
+// Les deux coureurs, dans l'ordre d'affichage (gauche, droite).
+const COUREURS = [
+  { id: 'actuel', nom: 'Actuel', classe: 'actuel', fichier: 'actuel', fiche: '73 kg, 2:23', course: creerCourse(143), style: { contact: .16, maillot: 0xe07b16, dossard: '2:23' } },
+  { id: 'cible', nom: 'Cible', classe: 'cible-c', fichier: 'body', fiche: '66 kg, 2:00', course: creerCourse(120), style: { contact: .135, maillot: 0x1f4fa3, dossard: '2:00' } },
+];
+const visibles = () => COUREURS.filter((c) => etat.qui === 'duo' || etat.qui === c.id), duree = () => Math.max(...visibles().map((c) => c.course.duree));
+const aerien = () => etat.qui === 'duo' && etat.mode === 'course' && etat.vue === 'stade';
 
 // ------------------------------------------------------------------ contenu
-const PREUVE = { mesure: 'Mesuré', calcul: 'Calculé', estime: 'Estimé' };
+const PREUVE = { mesure: 'Mesuré', calcul: 'Calculé', estime: 'Estimé', donne: 'Connu' };
+const preuve = (p) => el('span', { className: `p ${p || 'vide'}`, textContent: p ? PREUVE[p] : '' });
 for (const g of GROUPES) {
-  $('tables').append(el('h3', { textContent: g.titre }));
+  $('tables').append(el('h3', { textContent: g.titre }), el('div', { className: 'tete colonnes' }, el('span'), el('span', { textContent: 'Actuel' }), el('span', { textContent: 'Cible' })));
   for (const l of g.lignes) {
-    const tete = el(l.ruban ? 'button' : 'div', { className: 'tete' }, el('span', { className: 'nom', textContent: l.nom }), el('span', { className: 'cible', textContent: l.cible }),
-      el('span', { className: `p ${l.preuve}`, textContent: PREUVE[l.preuve] }), el('span', { className: 'plage', textContent: l.plage && `acceptable : ${l.plage}` }));
+    const tete = el(l.ruban ? 'button' : 'div', { className: 'tete' }, el('span', { className: 'nom', textContent: l.nom }), el('span', { className: 'act', textContent: l.actuel }), el('span', { className: 'cible', textContent: l.cible }),
+      el('span', { className: 'plage', textContent: l.plage && `cible : ${l.plage}` }), preuve(l.preuveA), preuve(l.preuve));
     if (l.ruban) { tete.type = 'button'; tete.dataset.ruban = l.ruban; tete.setAttribute('aria-pressed', 'false'); tete.onclick = () => montrer(etat.ruban === l.ruban ? null : l.ruban); }
     $('tables').append(el('div', { className: 'ligne' }, tete, el('p', { textContent: l.note })));
   }
 }
-const nomRuban = {}; GROUPES.flatMap((g) => g.lignes).forEach((l) => { if (l.ruban) nomRuban[l.ruban] = `${l.nom} : ${l.cible}`; });
-splits.forEach(([d, t], i) => $('plan').append(el('tr', {}, el('td', { textContent: `${d} m` }), el('td', { textContent: mmss(t) }), el('td', { textContent: `${fr(t - (i ? splits[i - 1][1] : 0))} s` }))));
+const valeur = {}; GROUPES.flatMap((g) => g.lignes).forEach((l) => { if (l.ruban) valeur[l.ruban] = { nom: l.nom, actuel: l.actuel, cible: l.cible }; });
+const [ACT, CIB] = COUREURS.map((c) => c.course);
+ACT.splits.forEach(([d, t], i) => { const u = CIB.splits[i][1]; $('plan').append(el('tr', {}, ...[`${d} m`, mmss(t), mmss(u), `${fr(t - u)} s`].map((x) => el('td', { textContent: x })))); });
 for (const [t, href] of Object.values(SOURCES)) $('sources').append(el('li', {}, el('a', { href, textContent: t })));
-{ // profil de vitesse, tracé derrière le curseur
-  let d = 'M0,60'; for (let i = 0; i <= 240; i++) d += ` L${i * 5},${(60 - Math.max(0, vitesse(i / 2)) * 3.6 / 27 * 44).toFixed(1)}`;
-  $('courbe').innerHTML = `<path d="${d} L1200,60 Z" fill="#b1492f"/>`;
-  splits.forEach(([m, t]) => { const s = el('span', {}, el('b', { textContent: `${m} m` }), mmss(t)); s.style.left = `${t / DUREE * 100}%`; $('reperes').append(s); });
+// Éléments propres aux coureurs affichés : lignes du chrono, noms, étiquettes, passages sur le curseur.
+const etiquettes = $('scene').appendChild(el('div', { id: 'etiquettes' }));
+for (const c of COUREURS) {
+  c.cases = [0, 1, 2].map(() => el('td')); c.tr = el('tr', {}, el('td', { className: c.classe, textContent: c.nom }), ...c.cases); $('direct').tBodies[0].append(c.tr);
+  c.etiq = el('p', { hidden: true }); etiquettes.append(c.etiq); c.tag = el('span', { className: c.classe }); $('noms').append(c.tag);
+}
+function coureursAffiches() {
+  const T0 = duree(); $('curseur').max = T0; $('reperes').replaceChildren(); etat.t = Math.min(etat.t, T0);
+  for (const c of COUREURS) {
+    const on = visibles().includes(c); c.tr.hidden = c.tag.hidden = !on; if (!on) { c.etiq.hidden = true; continue; }
+    const barre = el('i'), b = el('div', { className: c.id }, barre); barre.style.width = `${c.course.duree / T0 * 100}%`;
+    for (const [m, t] of c.course.splits) { const s = el('span', {}, el('b', { textContent: `${m} m` }), mmss(t)); s.style.left = `${t / T0 * 100}%`; b.append(s); }
+    $('reperes').append(b);
+  }
 }
 
 // ------------------------------------------------------------------ scène
@@ -36,40 +56,41 @@ const canvas = $('vue'), scene = new T.Scene(); let renderer;
 try { renderer = new T.WebGLRenderer({ canvas, antialias: true }); } catch (e) { $('charge').textContent = 'La 3D n’est pas disponible sur cet appareil. Les critères restent lisibles sur la page.'; throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
 renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-scene.fog = new T.Fog(0xcbdde8, 70, 330);
-scene.add(ciel(), new T.HemisphereLight(0xdfeefc, 0xa87a66, 2.1));
+const brume = scene.fog = new T.Fog(0xcbdde8, 70, 330);
+const voute = ciel(); scene.add(voute, new T.HemisphereLight(0xdfeefc, 0xa87a66, 2.1));
 const soleil = new T.DirectionalLight(0xfff0d8, 3.4); soleil.castShadow = true; soleil.shadow.mapSize.set(2048, 2048);
 Object.assign(soleil.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -2.6, near: 1, far: 40 }); soleil.shadow.bias = -.0004; soleil.shadow.normalBias = .012;
 scene.add(soleil, soleil.target);
-const camera = new T.PerspectiveCamera(32, 1, .1, 900);
+const camera = new T.PerspectiveCamera(32, 1, .1, 1800);
 // La caméra virtuelle vit dans le repère du coureur ; la vraie la suit sur la piste.
 const bras = new T.PerspectiveCamera(32, 1, .1, 900), orbite = new OrbitControls(bras, canvas);
 Object.assign(orbite, { enableDamping: true, enablePan: false, enableZoom: true, minDistance: 1.2, maxDistance: 60, maxPolarAngle: 1.56, zoomSpeed: .7 });
 orbite.mouseButtons.RIGHT = null; orbite.touches.ONE = T.TOUCH.ROTATE;
 canvas.addEventListener('wheel', (e) => { if (!e.ctrlKey) e.stopImmediatePropagation(); }, { capture: true, passive: true }); // la molette fait défiler la page
 const VUES = { profil: [[-5.4, 1.25, .9], [0, .98, 0]], face: [[-.9, 1.35, 5.2], [0, .98, 0]], dos: [[.9, 1.5, -5.2], [0, .98, 0]], stade: [[16, 9, -13], [0, 1, 0]] };
-const suiveur = new T.Group(), penche = new T.Group(); suiveur.add(penche); scene.add(suiveur);
-let coureur = null, vol = null;
+for (const c of COUREURS) { c.suiveur = new T.Group(); c.penche = new T.Group(); c.suiveur.add(c.penche); scene.add(c.suiveur); c.corps = null; }
+let vol = null;
 
-const large = () => canvas.clientWidth / canvas.clientHeight;
+const cases = () => (etat.qui === 'duo' && !aerien() ? 2 : 1), large = () => canvas.clientWidth / cases() / canvas.clientHeight;
 function allerA(pos, cible, net) {
-  const c = new T.Vector3(...cible), p = new T.Vector3(...pos), k = Math.max(1, .95 / large()) * (etat.mode === 'course' && canvas.clientWidth < 700 ? 1.3 : 1);
+  const c = new T.Vector3(...cible), p = new T.Vector3(...pos), k = Math.max(1, .68 / large()) * (etat.mode === 'course' && canvas.clientWidth < 700 ? (etat.qui === 'duo' ? 1 : 1.4) : etat.mode === 'course' && etat.qui === 'duo' ? Math.min(1.6, Math.max(1, (860 / canvas.clientHeight) ** 1.6)) : 1);
   p.sub(c).multiplyScalar(k).add(c);
   if (net || calme) { bras.position.copy(p); orbite.target.copy(c); vol = null; } else vol = { p0: bras.position.clone(), c0: orbite.target.clone(), p, c, u: 0 };
 }
 orbite.addEventListener('start', () => { vol = null; if (etat.mode === 'course') { etat.vue = null; presse(); } });
 function presse() {
   const f = (id, v) => $(id).querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
-  f('ralenti', etat.rythme); f('vues', etat.vue); f('mode', etat.mode); $('lire').textContent = etat.lecture ? 'Pause' : etat.t >= DUREE ? 'Recourir' : 'Courir';
+  f('ralenti', etat.rythme); f('vues', etat.vue); f('mode', etat.mode); f('qui', etat.qui); $('lire').textContent = etat.lecture ? 'Pause' : etat.t >= duree() ? 'Recourir' : 'Courir';
   document.querySelectorAll('[data-ruban]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ruban === etat.ruban)));
 }
+function qui(q) { etat.qui = q; coureursAffiches(); rubans(); if (etat.mode === 'course') vue(etat.vue || 'profil', true); else montrer(etat.ruban); presse(); }
 function vue(v, net) { etat.vue = v; allerA(...VUES[v], net); presse(); }
 function mode(m) {
   if (m === etat.mode) return; etat.mode = m; document.body.dataset.mode = m; etat.ruban = null; rubans();
-  if (m === 'mesures') { coureur?.debout(); allerA([-1.5, 1.2, 5.2], [0, .9, 0]); } else vue('profil'); presse();
+  if (m === 'mesures') { COUREURS.forEach((c) => c.corps?.debout()); allerA([-1.5, 1.2, 5.2], [0, .9, 0]); } else vue('profil'); presse();
 }
 const HAUT = { poitrine: 1.3, taille: 1.1, hanches: .92, cuisse: .75, genou: .55, mollet: .4, cheville: .15, bras: 1.3, avantbras: 1.15 };
-function rubans() { if (coureur) for (const [z, m] of Object.entries(coureur.rubans)) m.visible = z === etat.ruban; if (!etat.ruban) $('etiquette').hidden = true; }
+function rubans() { for (const c of COUREURS) { if (c.corps) for (const [z, m] of Object.entries(c.corps.rubans)) m.visible = z === etat.ruban; if (!etat.ruban) c.etiq.hidden = true; } }
 function montrer(z) {
   if (etat.mode !== 'mesures') mode('mesures'); etat.ruban = z; rubans(); presse();
   if (z) { const x = ['bras', 'avantbras'].includes(z) ? .3 : ['cuisse', 'genou', 'mollet', 'cheville'].includes(z) ? .12 : 0; allerA([x + 1.1, HAUT[z] + .35, 2.7], [x, HAUT[z], 0]); } else allerA([-1.5, 1.2, 5.2], [0, .9, 0]);
@@ -77,45 +98,68 @@ function montrer(z) {
 $('ralenti').onclick = (e) => { if (e.target.dataset.v) { etat.rythme = +e.target.dataset.v; presse(); } };
 $('vues').onclick = (e) => { if (e.target.dataset.v) vue(e.target.dataset.v); };
 $('mode').onclick = (e) => { if (e.target.dataset.v) mode(e.target.dataset.v); };
-$('lire').onclick = () => { if (etat.t >= DUREE) etat.t = 0; etat.lecture = !etat.lecture; presse(); };
-$('curseur').oninput = (e) => { etat.t = +e.target.value; if (etat.t >= DUREE) etat.lecture = false; presse(); };
+$('qui').onclick = (e) => { if (e.target.dataset.v) qui(e.target.dataset.v); };
+$('lire').onclick = () => { if (etat.t >= duree()) etat.t = 0; etat.lecture = !etat.lecture; presse(); };
+$('curseur').oninput = (e) => { etat.t = +e.target.value; if (etat.t >= duree()) etat.lecture = false; presse(); };
 
-function image(dt) {
-  const L = canvas.clientWidth, H = canvas.clientHeight;
-  if (canvas.width !== Math.floor(L * renderer.getPixelRatio()) || canvas.height !== Math.floor(H * renderer.getPixelRatio())) { renderer.setSize(L, H, false); camera.aspect = bras.aspect = L / H; camera.updateProjectionMatrix(); }
-  if (etat.mode === 'course' && etat.lecture) { etat.t = Math.min(DUREE, etat.t + dt * etat.rythme); if (etat.t >= DUREE) { etat.lecture = false; presse(); } }
-  const s = distance(etat.t), v = vitesse(etat.t), a = anneau(s);
-  suiveur.position.set(a.x, SEMELLE, a.z); suiveur.rotation.y = a.cap;
-  if (coureur) {
-    if (etat.mode === 'course') {
-      coureur.courir(pas(etat.t), v, longueurPas(v));
+// Caméra aérienne : toute la piste, dans la zone laissée libre par les commandes (`libre`, en pixels).
+function cadreAerien(L, H, libre) {
+  const tv = Math.tan(16 * Math.PI / 180), portrait = L < libre * .9, larg = portrait ? 56 : 98, prof = portrait ? 94 : 56;
+  const d = Math.max(larg / (tv * L / H), prof / (tv * libre / H)) * 1.04; camera.position.set(portrait ? 0 : d * .42, d * .9, portrait ? d * .42 : 0); camera.scale.set(1, 1, 1); camera.updateMatrix(); camera.updateMatrixWorld(true); camera.lookAt(0, 0, 0); camera.updateMatrix(); camera.updateMatrixWorld(true);
+}
+function placer(c) {
+  const s = etat.mode === 'course' ? c.course.distance(etat.t) : CIB.distance(etat.t), v = c.course.vitesse(etat.t), a = anneau(s);
+  c.s = s; c.v = v; c.cap = a.cap; c.suiveur.position.set(a.x, SEMELLE, a.z); c.suiveur.rotation.y = a.cap; c.penche.rotation.z = 0;
+  if (c.corps && etat.mode === 'course') {
+    if (v < .7 && etat.t > c.course.duree) c.corps.debout();
+    else {
+      c.corps.courir(c.course.pas(etat.t), v, longueurPas(v));
       // Inclinaison dans le virage : tan(angle) = v² / (g r), adoucie à l'entrée et à la sortie.
-      let i = 0; for (let k = -3; k <= 3; k++) i += anneau(s + k).virage / 7; penche.rotation.z = -i * Math.atan(v * v / (9.81 * 36.8));
-    } else penche.rotation.z = 0;
+      let i = 0; for (let k = -3; k <= 3; k++) i += anneau(s + k).virage / 7; c.penche.rotation.z = -i * Math.atan(v * v / (9.81 * 36.8));
+    }
   }
-  // Petit écran : on remonte l'image pour que les commandes ne cachent pas la foulée.
-  const dec = etat.mode === 'course' ? Math.round($('commandes').offsetHeight * (L < 700 ? .5 : .28)) : 0;
-  if (camera.view?.offsetY !== dec || camera.view.fullHeight !== H || camera.view.fullWidth !== L) camera.setViewOffset(L, H, 0, dec, L, H);
+  c.suiveur.updateMatrixWorld(true);
+}
+let format = '';
+function image(dt) {
+  const L = canvas.clientWidth, H = canvas.clientHeight, vis = visibles(), n = cases(), l = L / n, haut = aerien();
+  if (format !== `${L}/${H}/${renderer.getPixelRatio()}`) { const premier = !format; format = `${L}/${H}/${renderer.getPixelRatio()}`; renderer.setSize(L, H, false); if (!premier && etat.vue && etat.mode === 'course') allerA(...VUES[etat.vue], true); }
+  if (etat.mode === 'course' && etat.lecture) { etat.t = Math.min(duree(), etat.t + dt * etat.rythme); if (etat.t >= duree()) { etat.lecture = false; presse(); } }
+  COUREURS.forEach(placer);
   if (vol) { vol.u = Math.min(1, vol.u + dt / .7); const u = 1 - (1 - vol.u) ** 3; bras.position.lerpVectors(vol.p0, vol.p, u); orbite.target.lerpVectors(vol.c0, vol.c, u); if (vol.u >= 1) vol = null; }
-  orbite.update(); bras.updateMatrixWorld(); suiveur.updateMatrixWorld(true);
-  camera.matrixAutoUpdate = false; camera.matrix.multiplyMatrices(suiveur.matrixWorld, bras.matrixWorld); camera.matrix.decompose(camera.position, camera.quaternion, camera.scale); camera.updateMatrixWorld(true);
-  soleil.target.position.copy(suiveur.position).y = .9; soleil.position.set(-7, 13, 6); if (etat.mode === 'mesures') soleil.position.set(-6, 9, 11).applyAxisAngle(new T.Vector3(0, 1, 0), a.cap); soleil.position.add(soleil.target.position); soleil.target.updateMatrixWorld();
-  $('temps').textContent = mmss(etat.t); $('dist').textContent = `${Math.round(s)} m`; $('vit').textContent = `${fr(v * 3.6)} km/h`; $('npas').textContent = Math.floor(pas(etat.t)); $('curseur').value = etat.t;
-  if (coureur && etat.ruban) {
-    const m = coureur.rubans[etat.ruban], p = m.userData.centre.clone().sub(coureur.H[m.userData.os]).applyQuaternion(coureur.Q[m.userData.os]).add(coureur.W[m.userData.os]); suiveur.localToWorld(p).project(camera);
-    const e = $('etiquette'); e.hidden = false; if (e.textContent !== nomRuban[etat.ruban]) e.textContent = nomRuban[etat.ruban];
-    const x = (p.x + 1) / 2 * L + Math.min(150, L * .16), y = (1 - p.y) / 2 * H; e.style.transform = `translate(${Math.min(x, L - e.offsetWidth - 12)}px, ${y - 17}px)`;
-  }
-  renderer.render(scene, camera);
+  orbite.update(); bras.updateMatrixWorld();
+  // On décale l'image pour que les commandes ne cachent pas la foulée.
+  const petit = L < 700, bas = etat.mode === 'course' ? $('commandes').offsetHeight : 0, sommet = etat.mode === 'course' ? $('chrono').offsetHeight + 24 : 0,
+    dec = haut ? Math.round((bas - sommet) / 2) : bas ? Math.round(petit ? (bas - $('choix').offsetHeight * .75) / 2 : bas * .28 - (n === 2 ? Math.max(0, sommet + 8 - .27 * H) : 0)) : petit ? -Math.round($('choix').offsetHeight * .4) : 0;
+  camera.aspect = l / H; camera.near = haut ? 60 : .1; camera.setViewOffset(l, H, 0, dec, l, H); camera.matrixAutoUpdate = false;
+  $('scene').toggleAttribute('data-double', n === 2); renderer.setScissorTest(true);
+  const fenetres = haut ? [null] : vis;
+  fenetres.forEach((c, i) => {
+    COUREURS.forEach((o) => { o.suiveur.visible = haut || o === c; });
+    if (haut) cadreAerien(L, H, H - bas - sommet - 24); else { camera.matrix.multiplyMatrices(c.suiveur.matrixWorld, bras.matrixWorld); camera.matrix.decompose(camera.position, camera.quaternion, camera.scale); camera.updateMatrixWorld(true); }
+    brume.near = haut ? 700 : 70; brume.far = haut ? 1500 : 330; voute.scale.setScalar(haut ? 2.5 : 1);
+    soleil.castShadow = !haut; soleil.position.set(-7, 13, 6); soleil.target.position.set(0, .9, 0);
+    if (c) { if (etat.mode === 'mesures') soleil.position.set(-6, 9, 11).applyAxisAngle(new T.Vector3(0, 1, 0), c.cap); soleil.target.position.add(c.suiveur.position); soleil.position.add(soleil.target.position); }
+    soleil.target.updateMatrixWorld(); renderer.setViewport(i * l, 0, l, H); renderer.setScissor(i * l, 0, l, H); renderer.render(scene, camera);
+    // Textes posés sur l'image.
+    const ecran = (p) => { p.project(camera); return [i * l + (p.x + 1) / 2 * l, (1 - p.y) / 2 * H]; };
+    if (haut) for (const o of vis) { const [x, y] = ecran(o.suiveur.position.clone()); o.tag.textContent = o.nom; o.tag.style.left = `${Math.min(Math.max(x, 45), L - 45)}px`; o.tag.style.top = `${y - 36 + (o.id === 'actuel' && Math.abs(COUREURS[1].s - o.s) < 45 ? 42 : 0)}px`; }
+    else { c.tag.textContent = petit ? c.fiche : `${c.nom} : ${c.fiche}`; c.tag.style.left = `${(i + .5) * l}px`; c.tag.style.top = `${H - (bas ? bas + (petit ? 50 : 66) : 56)}px`; }
+    if (c && c.corps && etat.ruban) {
+      const m = c.corps.rubans[etat.ruban].userData, k = c.corps, p = m.centre.clone().sub(k.H[m.os]).applyQuaternion(k.Q[m.os]).add(k.W[m.os]), [x, y] = ecran(c.suiveur.localToWorld(p)), e = c.etiq, r = valeur[etat.ruban];
+      e.hidden = false; e.textContent = petit && n === 2 ? r[c.id] : `${r.nom} : ${r[c.id]}`; e.style.transform = `translate(${Math.min(x + Math.min(150, l * .16), (i + 1) * l - e.offsetWidth - 10)}px, ${y - 17 + (l < 300 ? 34 : 0)}px)`;
+    }
+  });
+  $('temps').textContent = mmss(etat.t); $('curseur').value = etat.t;
+  for (const c of vis) { const fini = etat.t >= c.course.duree; [`${Math.min(800, Math.round(c.s))} m`, fini ? 'arrivé' : `${fr(c.v * 3.6)} km/h`, Math.round(c.course.pas(Math.min(etat.t, c.course.duree)))].forEach((x, j) => { c.cases[j].textContent = x; }); }
+  $('ecart').hidden = vis.length < 2; $('ecart').textContent = `Écart : ${Math.round(Math.min(800, COUREURS[1].s) - Math.min(800, COUREURS[0].s))} m`;
 }
 let avant = 0;
 function boucle(t) { const dt = Math.min(.1, (t - avant) / 1000); avant = t; if (!document.hidden) image(dt); if (!window.__fige) requestAnimationFrame(boucle); }
 
-vue('profil', true);
+coureursAffiches(); vue('profil', true);
 document.fonts.load('800 20px Archivo').catch(() => {}).then(async () => {
   scene.add(stade());
-  try { coureur = await charger(); } catch (e) { $('charge').textContent = 'Le coureur n’a pas pu être chargé. Rechargez la page.'; throw e; }
-  coureur.yeux.material.userData.uniforms.uOeil.value.set(.031, 1.6575, .134);
-  $('masse3d').textContent = fr(coureur.meta.masse);
-  penche.add(coureur.group); $('charge').hidden = true; window.__app = { etat, coureur, image, vue, mode, montrer, orbite, bras }; avant = performance.now(); requestAnimationFrame(boucle);
+  try { await Promise.all(COUREURS.map(async (c) => { c.corps = await charger(c.fichier, c.style); c.penche.add(c.corps.group); })); } catch (e) { $('charge').textContent = 'Les coureurs n’ont pas pu être chargés. Rechargez la page.'; throw e; }
+  $('charge').hidden = true; window.__app = { etat, COUREURS, image, vue, mode, qui, montrer, orbite, bras }; avant = performance.now(); requestAnimationFrame(boucle);
 });

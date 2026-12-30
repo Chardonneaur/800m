@@ -1,6 +1,6 @@
-# 800 m en 2:00
+# De 2:23 à 2:00 sur 800 m
 
-Un coureur modélisé en 3D (homme, 41 ans, 177 cm) court le 800 m en 2 minutes, avec les critères physiques à viser : masse, tours de mesure, moteur, foulée et plan de course.
+Deux coureurs en 3D (homme, 41 ans, 177 cm) courent côte à côte : l'actuel, 73 kg en 2:23, et la cible, 66 kg en 2:00. La page compare masse, tours de mesure, moteur, foulée et plan de course.
 
 **Voir la page : <https://chardonneaur.github.io/800m/>**
 
@@ -8,11 +8,14 @@ Un coureur modélisé en 3D (homme, 41 ans, 177 cm) court le 800 m en 2 minutes,
 
 ## Ce qui est modélisé
 
-- **Le corps** : maillage humain mis à 177 cm, dont chaque tour est mesuré puis ajusté sur sa cible. Son volume correspond à 66,4 kg.
-- **La foulée** : 2,00 m par pas, 200 pas par minute, avant-pied immobile au sol pendant l'appui, inclinaison dans les virages.
+- **Les corps** : maillage humain mis à 177 cm, dont chaque tour est mesuré puis ajusté. Les volumes correspondent à 73,0 kg (actuel) et 66,4 kg (cible).
+- **Trois affichages** : duo, actuel seul ou cible seule, en course ou en mensurations. En duo, la vue « Stade » montre l'écart sur la piste.
+- **La foulée** : 2,00 m par pas et 200 pas par minute à 2:00, environ 1,83 m et 183 à 2:23, avant-pied immobile au sol pendant l'appui, inclinaison dans les virages.
 - **La course** : piste de 400 m aux cotes officielles, passages à 28,6 / 59,0 / 1:29,8 / 2:00,0.
 
 ## Limites
+
+Du profil actuel, seuls le poids et le chrono sont connus. Ses tours, sa masse grasse et son moteur sont estimés : remplacer les valeurs dans `js/donnees.js` et `tools/build_body.py` par de vraies mesures.
 
 Les études utilisées portent sur de jeunes coureurs d'élite et, pour la foulée, sur des femmes d'élite. L'adaptation à un homme de 41 ans est une extrapolation, signalée ligne par ligne sur la page. Ce n'est ni un avis médical, ni une garantie de chrono.
 
@@ -28,7 +31,7 @@ Les études utilisées portent sur de jeunes coureurs d'élite et, pour la foul�
 | `js/course.js` | plan d'allure et piste |
 | `js/coureur.js` | squelette et foulée |
 | `js/decor.js` | stade |
-| `tools/build_body.py` | régénère le corps depuis MakeHuman |
+| `tools/build_body.py` | régénère un corps (`body` pour la cible, `actuel`) depuis MakeHuman |
 | `tools/controle.mjs` | contrôles et captures (paquet `playwright`) |
 
 ## Licences

@@ -1,7 +1,6 @@
 // Le coureur : maillage articulé et foulée calculée.
 // Repère local : mètres, y vers le haut, il regarde +z, sa gauche est du côté +x.
 import * as T from 'three';
-import { VMOY } from './course.js';
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2, G = 9.81;
 const X = new T.Vector3(1, 0, 0), Yv = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1);
@@ -9,7 +8,7 @@ const V = (a) => new T.Vector3(...a);
 const rot = (axis, deg) => new T.Quaternion().setFromAxisAngle(axis, deg * RAD);
 const bend = (f, t, s) => new T.Quaternion().setFromEuler(new T.Euler(f * RAD, t * RAD, -s * RAD, 'YXZ')); // flexion avant, rotation à gauche, inclinaison à gauche
 const frac = (x) => x - Math.floor(x), clamp = (x, a, b) => Math.min(Math.max(x, a), b), mix = (a, b, u) => a + (b - a) * u;
-export const SEMELLE = 0.012, CONTACT = 0.135; // s, à l'allure de course
+export const SEMELLE = 0.012;
 
 function frame(main, second) {
   const a = main.clone().normalize(), b = second.clone(); b.addScaledVector(a, -b.dot(a)).normalize();
@@ -25,13 +24,15 @@ function hermite(k, d0, d1, x) {
   return k[i][1] * (1 + 2 * u) * v * v + h * m(i) * u * v * v + k[i + 1][1] * u * u * (3 - 2 * u) - h * m(i + 1) * u * u * v;
 }
 
-export async function charger() {
-  const [meta, buf] = await Promise.all([fetch('assets/body.json').then((r) => r.json()), fetch('assets/body.bin').then((r) => r.arrayBuffer())]);
-  return new Coureur(meta, buf);
+// style : { contact (s, à l'allure de course), maillot (couleur), dossard (texte) }
+export async function charger(nom, style) {
+  const [meta, buf] = await Promise.all([fetch(`assets/${nom}.json`).then((r) => r.json()), fetch(`assets/${nom}.bin`).then((r) => r.arrayBuffer())]);
+  return new Coureur(meta, buf, style);
 }
 
 class Coureur {
-  constructor(meta, buf) {
+  constructor(meta, buf, style) {
+    this.style = style;
     this.meta = meta; this.id = {}; meta.bones.forEach((b, i) => { this.id[b.name] = i; });
     this.parent = meta.bones.map((b) => b.parent);
     this.H = meta.bones.map((b) => V(b.head)); this.Tl = meta.bones.map((b) => V(b.tail));
@@ -51,6 +52,9 @@ class Coureur {
       if (n.dot(this.Tl[this.id[`finger3-3_${s}`]].clone().sub(h('finger3-1'))) < 0) n.negate();
       this.main[s] = { f, n, pli: f.clone().cross(n).normalize() };
     }
+    const oeil = this.yeux.geometry.attributes.position, m = [0, 0, -9]; let y0 = 9, y1 = 0, x0 = 9, x1 = 0;
+    for (let i = 0; i < oeil.count; i++) { const x = oeil.getX(i), y = oeil.getY(i); if (x < 0) continue; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); m[2] = Math.max(m[2], oeil.getZ(i)); }
+    this.yeux.material.userData.uniforms.uOeil.value.set((x0 + x1) / 2 + .001, (y0 + y1) / 2, m[2] - .01);
     this.jambe = this.mesureJambe(); this.debout();
   }
 
@@ -63,7 +67,7 @@ class Coureur {
     const n4 = take(Int8Array, m.v * 4), n3 = new Float32Array(m.v * 3);
     for (let i = 0; i < m.v; i++) for (let k = 0; k < 3; k++) n3[i * 3 + k] = n4[i * 4 + k] / 127;
     g.setAttribute('normal', new T.BufferAttribute(n3, 3)); g.setIndex(new T.BufferAttribute(take(Uint16Array, m.t * 3), 1));
-    const mesh = new T.SkinnedMesh(g, matiere(name, this));
+    const mesh = new T.SkinnedMesh(g, matiere(name, this.style));
     mesh.bind(this.skel, new T.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true;
     this.group.add(mesh); this[name] = mesh;
   }
@@ -179,7 +183,7 @@ class Coureur {
   courir(nbPas, v, L) {
     const k = clamp((v - 1.2) / 5, 0, 1), Tpas = L / Math.max(v, .6), Tcyc = 2 * Tpas;
     // À faible vitesse (premiers mètres), le contact occupe une plus grande part du cycle.
-    const trajet = Math.min(CONTACT * Math.max(v, .6), .905, L * .8), duty = trajet / (2 * L), tc = duty * Tcyc, tf = Tpas - tc;
+    const trajet = Math.min(this.style.contact * Math.max(v, .6), .905, L * .8), duty = trajet / (2 * L), tc = duty * Tcyc, tf = Tpas - tc;
     const vz = clamp(G * tf / 2, 0, 1), creux = vz * tc / Math.PI, base = this.H[this.id.upperleg01_L].y - mix(.05, .036, k);
     const hauteur = (ph) => { const t = frac(ph * 2) / 2 * Tcyc; return base + (t < tc ? -creux * Math.sin(Math.PI * t / tc) : vz * (t - tc) * (1 - (t - tc) / tf)); };
     const course = { trajet, avant: trajet * .47 + .012, beta: 4.6, ampl: k, hauteur };
@@ -207,15 +211,15 @@ class Coureur {
 }
 
 // --- matières ------------------------------------------------------------
-function dossard() {
+function dossard(txt) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 384; const x = c.getContext('2d');
   x.fillStyle = '#f6f6f2'; x.fillRect(0, 0, 512, 384); x.fillStyle = '#b8402a'; x.fillRect(0, 0, 512, 62);
   x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '700 42px Archivo, sans-serif'; x.fillText('800 MÈTRES', 256, 46);
-  x.fillStyle = '#14202f'; x.font = '800 230px Archivo, sans-serif'; x.fillText('2:00', 256, 300, 470);
+  x.fillStyle = '#14202f'; x.font = '800 230px Archivo, sans-serif'; x.fillText(txt, 256, 300, 470);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
 }
-function matiere(name) {
-  const base = { peau: [0xb98262, .58], yeux: [0xf2eee8, .25], short: [0x14202f, .72], maillot: [0x1f4fa3, .78], chaussures: [0xe9ff4d, .5], cheveux: [0x2b211c, .95] }[name];
+function matiere(name, style) {
+  const base = { peau: [0xb98262, .58], yeux: [0xf2eee8, .25], short: [0x14202f, .72], maillot: [style.maillot, .78], chaussures: [0xe9ff4d, .5], cheveux: [0x2b211c, .95] }[name];
   const m = new T.MeshStandardMaterial({ color: base[0], roughness: base[1], side: ['short', 'maillot', 'chaussures'].includes(name) ? T.DoubleSide : T.FrontSide });
   const code = {
     peau: `float ax = abs(vR.x); if (vR.y < 0.052) discard; // le pied est dans la chaussure
@@ -247,7 +251,7 @@ function matiere(name) {
       if (vR.y < ligne || (ax > 0.069 && vR.y < 1.676 && vR.z > -0.03)) discard;
       float gris = smoothstep(1.70, 1.63, vR.y) * smoothstep(0.05, 0.07, ax); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.09, 0.08, 0.075), gris);`,
   }[name];
-  const uniforms = { uDossard: { value: name === 'maillot' ? dossard() : null }, uOeil: { value: new T.Vector3() } };
+  const uniforms = { uDossard: { value: name === 'maillot' ? dossard(style.dossard) : null }, uOeil: { value: new T.Vector3() } };
   m.userData.uniforms = uniforms;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);

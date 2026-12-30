@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>800 m en 2:00 : le corps qu’il faut, en 3D</title>
-<meta name="description" content="Un coureur de 41 ans et 177 cm modélisé en 3D court le 800 m en 2 minutes. Poids, tours de mesure, foulée et moteur : les critères physiques à viser.">
+<title>De 2:23 à 2:00 sur 800 m, en 3D</title>
+<meta name="description" content="Deux corps en 3D courent côte à côte : 73 kg en 2:23 et 66 kg en 2:00. Poids, tours de mesure, foulée et moteur à viser.">
 <meta name="theme-color" content="#14202f">
-<meta property="og:title" content="800 m en 2:00 : le corps qu’il faut, en 3D">
-<meta property="og:description" content="Homme, 41 ans, 177 cm : morphologie cible et foulée animée.">
+<meta property="og:title" content="De 2:23 à 2:00 sur 800 m, en 3D">
+<meta property="og:description" content="Homme, 41 ans, 177 cm : le coureur actuel et le coureur cible, côte à côte.">
 <meta property="og:image" content="https://chardonneaur.github.io/800m/assets/apercu.jpg">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23b1492f'/><rect x='6' y='9' width='20' height='14' rx='7' fill='none' stroke='white' stroke-width='3'/></svg>">
 <link rel="preload" href="assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
@@ -17,9 +17,8 @@
 <body data-mode="course">
 <main id="scene">
   <canvas id="vue" aria-label="Coureur en 3D sur une piste d’athlétisme. Glissez pour tourner autour."></canvas>
-  <div id="chrono" aria-hidden="true"><b id="temps">0:00,0</b>
-    <dl><div><dt>Distance</dt><dd id="dist">0 m</dd></div><div><dt>Vitesse</dt><dd id="vit">0 km/h</dd></div><div><dt>Pas</dt><dd id="npas">0</dd></div></dl></div>
-  <p id="etiquette" hidden></p>
+  <div id="chrono" aria-hidden="true"><b id="temps">0:00,0</b><table id="direct"><thead><tr><th></th><th>Distance</th><th>Vitesse</th><th>Pas</th></tr></thead><tbody></tbody></table><p id="ecart"></p></div>
+  <div id="noms" aria-hidden="true"></div>
   <p id="charge" role="status">Chargement du coureur…</p>
   <div id="commandes">
     <div class="rang">
@@ -27,33 +26,42 @@
       <div class="choix" role="group" aria-label="Vitesse de lecture" id="ralenti"><button type="button" data-v="1">Temps réel</button><button type="button" data-v="0.25">Ralenti ¼</button><button type="button" data-v="0.08">Ralenti 1/12</button></div>
       <div class="choix" role="group" aria-label="Point de vue" id="vues"><button type="button" data-v="profil">Profil</button><button type="button" data-v="face">Face</button><button type="button" data-v="dos">Dos</button><button type="button" data-v="stade">Stade</button></div>
     </div>
-    <div id="piste"><svg id="courbe" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"></svg><div id="reperes" aria-hidden="true"></div>
-      <input id="curseur" type="range" min="0" max="120" step="0.01" value="0" aria-label="Moment de la course"></div>
+    <div id="piste"><div id="reperes" aria-hidden="true"></div>
+      <input id="curseur" type="range" min="0" max="143" step="0.01" value="0" aria-label="Moment de la course"></div>
   </div>
-  <div class="choix" id="mode" role="group" aria-label="Affichage"><button type="button" data-v="course">En course</button><button type="button" data-v="mesures">Mensurations</button></div>
+  <div id="choix"><div class="choix" id="mode" role="group" aria-label="Affichage"><button type="button" data-v="course">En course</button><button type="button" data-v="mesures">Mensurations</button></div>
+  <div class="choix" id="qui" role="group" aria-label="Coureurs affichés"><button type="button" data-v="duo">Duo</button><button type="button" data-v="actuel">Actuel</button><button type="button" data-v="cible">Cible</button></div></div>
 </main>
 <article>
   <header>
-    <h1>800 m en 2:00</h1>
-    <p class="chapo">Homme, 41 ans, 177 cm. Voici le corps à viser pour tenir 24 km/h pendant deux tours de piste&nbsp;: environ <strong>66&nbsp;kg</strong>, <strong>9 % de masse grasse</strong>, des jambes puissantes mais fines vers le bas.</p>
+    <h1>De 2:23 à 2:00 sur 800 m</h1>
+    <p class="chapo">Homme, 41 ans, 177 cm. À gauche le coureur d’aujourd’hui&nbsp;: 73&nbsp;kg, 2:23. À droite celui qu’il faut devenir&nbsp;: environ <strong>66&nbsp;kg</strong>, <strong>9&nbsp;% de masse grasse</strong>, 2:00.</p>
     <p>Aucun gabarit ne garantit ce chrono, et des coureurs assez différents l’atteignent. C’est un profil cible, pas une condition.</p>
   </header>
-  <section id="morpho"><h2>Les critères physiques</h2>
-    <p>Touchez un tour de mesure pour le voir sur le corps. Le modèle 3D a exactement ces tours&nbsp;; son volume correspond à <span id="masse3d">66,4</span> kg, ce qui recoupe la masse visée.</p>
-    <div id="tables"></div>
-    <p class="legende"><span class="p mesure">Mesuré</span> cible placée dans la fourchette relevée par une étude. <span class="p calcul">Calculé</span> déduit d’autres valeurs. <span class="p estime">Estimé</span> extrapolation raisonnée, à prendre comme un ordre de grandeur.</p>
+  <section id="chemin"><h2>D’où viendront les 23 secondes</h2>
+    <dl class="part"><div><dt>Poids seul, au mieux</dt><dd>2:23 → 2:09</dd></div><div><dt>Moteur et foulée</dt><dd>2:09 → 2:00</dd></div></dl>
+    <p>Le premier chiffre est un plafond théorique&nbsp;: 7&nbsp;kg de moins sans perdre un watt. En pratique, une partie du gain se perd, et l’entraînement doit apporter davantage que ces 9 secondes.</p>
+    <p>Si la masse grasse actuelle est bien proche de 17&nbsp;%, la masse maigre est déjà la bonne, autour de 60&nbsp;kg. L’objectif est alors de perdre du gras en gardant tout le muscle. À 0,3 à 0,5&nbsp;kg par semaine, cela prend 14 à 23 semaines.</p>
+    <p>23 secondes restent un très grand écart à 41 ans. Des étapes à 2:15, 2:10 puis 2:05 disent plus vite si la cible est réaliste.</p>
   </section>
-  <section><h2>La foulée à 24 km/h</h2>
-    <dl class="cles"><div><dt>Longueur d’un pas</dt><dd>2,00 m</dd></div><div><dt>Fréquence</dt><dd>200 pas/min</dd></div><div><dt>Contact au sol</dt><dd>≈ 0,135 s</dd></div><div><dt>Pour finir</dt><dd>≈ 400 pas</dd></div></dl>
-    <p>Un pas fait 1,13 fois la taille du coureur. C’est le même rapport que chez les finalistes mondiales du 800 m de 2017, filmées à 23,3 km/h. Elles attaquaient toutes le sol par l’avant du pied, comme ici.</p>
-    <p>Le temps de contact et les angles du corps sont des estimations du modèle, pas des mesures sur une personne.</p>
+  <section id="morpho"><h2>Les critères physiques</h2>
+    <p>Touchez un tour de mesure pour le voir sur le corps. Du profil actuel, seuls le poids et le chrono sont connus&nbsp;: les tours marqués ≈ sont une répartition plausible de 73&nbsp;kg, à remplacer par de vraies mesures.</p>
+    <div id="tables"></div>
+    <p class="legende"><span class="p donne">Connu</span> donnée fournie par le coureur. <span class="p mesure">Mesuré</span> cible placée dans la fourchette relevée par une étude. <span class="p calcul">Calculé</span> déduit d’autres valeurs. <span class="p estime">Estimé</span> extrapolation raisonnée, à prendre comme un ordre de grandeur.</p>
+    <p class="legende">Les corps 3D sont réglés sur ces tours. Leur volume correspond à 66,4 et 73,0 kg. VMA, VO₂max, vitesse et 400 m actuels sont déduits du chrono de 2:23, à proportion de la cible.</p>
+  </section>
+  <section><h2>Les deux foulées</h2>
+    <table class="plan"><thead><tr><th></th><th>Actuel, 2:23</th><th>Cible, 2:00</th></tr></thead><tbody>
+      <tr><td>Vitesse moyenne</td><td>20,1 km/h</td><td>24,0 km/h</td></tr><tr><td>Longueur d’un pas</td><td>≈ 1,83 m</td><td>2,00 m</td></tr><tr><td>Fréquence</td><td>≈ 183 pas/min</td><td>200 pas/min</td></tr><tr><td>Contact au sol</td><td>≈ 0,16 s</td><td>≈ 0,135 s</td></tr><tr><td>Pas pour finir</td><td>≈ 440</td><td>≈ 400</td></tr></tbody></table>
+    <p>À 2:00, un pas fait 1,13 fois la taille du coureur. C’est le même rapport que chez les finalistes mondiales du 800 m de 2017, filmées à 23,3 km/h. Elles attaquaient toutes le sol par l’avant du pied, comme ici.</p>
+    <p>La foulée actuelle, les temps de contact et les angles du corps sont des estimations du modèle, pas des mesures sur une personne.</p>
   </section>
   <section><h2>Le plan de course</h2>
-    <table class="plan"><thead><tr><th>Passage</th><th>Temps</th><th>200 m</th></tr></thead><tbody id="plan"></tbody></table>
-    <p>Premier tour en 59 s, second en 61 s. L’effort est aérobie à environ 60 % et anaérobie à 40 % chez les hommes mesurés sur 800 m.</p>
+    <table class="plan"><thead><tr><th>Passage</th><th>Actuel</th><th>Cible</th><th>Écart</th></tr></thead><tbody id="plan"></tbody></table>
+    <p>Pour 2:00, premier tour en 59 s et second en 61 s. Les passages actuels supposent la même répartition d’effort. L’effort est aérobie à environ 60 % et anaérobie à 40 % chez les hommes mesurés sur 800 m.</p>
   </section>
   <section><h2>Ce que 41 ans change</h2>
-    <p>Le record du monde des 40-44 ans tourne autour de 1:48. À 2:00, on court donc à environ 90 % du meilleur niveau mondial de la catégorie.</p>
+    <p>Le record du monde des 40-44 ans tourne autour de 1:48. 2:23 correspond à environ 75 % de ce niveau, 2:00 à environ 90 %.</p>
     <ul><li><strong>La foulée raccourcit avant de ralentir.</strong> Avec l’âge, le pas perd en longueur et le pied reste plus longtemps au sol, alors que la fréquence bouge peu. La force et les bondissements comptent donc plus qu’à 25 ans.</li>
     <li><strong>Garder le muscle passe avant perdre du poids.</strong> Sous 63 kg à cette taille, le gain de légèreté risque de se payer en puissance.</li>
     <li><strong>Un avis médical avant l’effort maximal.</strong> Un bilan cardiaque avec test d’effort est raisonnable avant de reprendre ou d’intensifier ce type d’entraînement.</li></ul>

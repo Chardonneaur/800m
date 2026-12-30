@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Construit le coureur (assets/body.bin + assets/body.json) à partir de MakeHuman (CC0).
+"""Construit un coureur (assets/PROFIL.bin + assets/PROFIL.json) à partir de MakeHuman (CC0).
 
-Usage : python3 tools/build_body.py CHEMIN/VERS/makehuman/makehuman/data
+Usage : python3 tools/build_body.py CHEMIN/VERS/makehuman/makehuman/data body|actuel
 Le corps est mis à 177 cm, puis chaque circonférence est mesurée sur le maillage et
 ajustée jusqu'à tomber sur la cible. Le volume donne la masse qui en découle.
 """
@@ -13,9 +13,15 @@ import numpy as np
 SRC = Path(sys.argv[1])
 OUT = Path(__file__).resolve().parent.parent / "assets"
 TAILLE, AGE = 1.77, 41
-DENSITE = 1078  # kg/m3 : corps à environ 9-10 % de masse grasse (équation de Siri)
-CIBLES = {"cou": 38.5, "poitrine": 92, "taille": 75, "hanches": 90, "bras": 26.5, "avantbras": 26,
-          "cuisse": 51, "genou": 36, "mollet": 36.5, "cheville": 21.5}  # cm
+PROFIL = sys.argv[2] if len(sys.argv) > 2 else "body"
+# Densités (kg/m3) selon l'équation de Siri. `masse` : si elle est connue, la corpulence
+# générale est réglée jusqu'à l'atteindre. Tours du profil « actuel » : estimés, non mesurés.
+DENSITE, MUSCLE, MASSE, CIBLES = {
+    "body": (1078, .72, None, {"cou": 38.5, "poitrine": 92, "taille": 75, "hanches": 90, "bras": 26.5, "avantbras": 26,
+             "cuisse": 51, "genou": 36, "mollet": 36.5, "cheville": 21.5}),
+    "actuel": (1060, .5, 73, {"cou": 39.5, "poitrine": 96, "taille": 84, "hanches": 96, "bras": 28, "avantbras": 26.5,
+               "cuisse": 54, "genou": 37.5, "mollet": 37, "cheville": 22}),
+}[PROFIL]
 
 # --- 1. Géométrie source --------------------------------------------------
 verts, faces, group = [], [], None
@@ -47,8 +53,8 @@ def corps(muscle, maigre):
     for a, ka in (("young", 1 - old), ("old", old)):
         for o in ("african", "asian", "caucasian"): V += ka / 3 * target(f"macrodetails/{o}-male-{a}")
         for m, km in (("maxmuscle", muscle), ("averagemuscle", 1 - muscle)):
-            for g, kg in (("minweight", maigre), ("averageweight", 1 - maigre)):
-                V += ka * km * kg * target(f"macrodetails/universal-male-{a}-{m}-{g}")
+            for g, kg in (("minweight", max(0, maigre)), ("averageweight", 1 - abs(maigre)), ("maxweight", max(0, -maigre))):
+                if kg: V += ka * km * kg * target(f"macrodetails/universal-male-{a}-{m}-{g}")
     return V
 
 # --- 2. Squelette réduit --------------------------------------------------
@@ -144,7 +150,7 @@ LEVIER = {"cou": ["measure/measure-neck-circ"], "poitrine": ["measure/measure-bu
           "hanches": ["measure/measure-hips-circ"], "bras": ["measure/measure-upperarm-circ"],
           "avantbras": ["armslegs/l-lowerarm-muscle", "armslegs/r-lowerarm-muscle"], "cuisse": ["measure/measure-thigh-circ"],
           "genou": ["measure/measure-knee-circ"], "mollet": ["measure/measure-calf-circ"], "cheville": ["measure/measure-ankle-circ"]}
-V0 = corps(.72, .45)
+maigre = .45; V0 = corps(MUSCLE, maigre)
 k = {z: 0.0 for z in CIBLES}
 def build(k):
     V = V0.copy()
@@ -152,14 +158,22 @@ def build(k):
         for t in LEVIER[z]: V += abs(x) * target(f"{t}-{'incr' if x > 0 else 'decr'}")
     return pose(V)
 pente = {}
-for tour in range(14):
-    P, H, TL = build(k); R = rubans(P, H); e = {z: CIBLES[z] - R[z][0] for z in CIBLES}
-    if tour == 0: print("avant :", {z: round(R[z][0], 1) for z in R}, "masse", round(volume(P) * DENSITE, 1))
-    if max(map(abs, e.values())) < .05: break
-    for z in CIBLES:
-        if tour == 0:
-            q = dict(k); q[z] = .3 * np.sign(e[z]); Pq, Hq, _ = build(q); pente[z] = (rubans(Pq, Hq)[z][0] - R[z][0]) / q[z]
-        k[z] = float(np.clip(k[z] + .8 * e[z] / pente[z], -1.6, 1.6))
+def regler():
+    for tour in range(14):
+        P, H, TL = build(k); R = rubans(P, H); e = {z: CIBLES[z] - R[z][0] for z in CIBLES}
+        if max(map(abs, e.values())) < .05: break
+        for z in CIBLES:
+            if z not in pente:
+                q = dict(k); q[z] += .3 * (np.sign(e[z]) or 1); Pq, Hq, _ = build(q); pente[z] = (rubans(Pq, Hq)[z][0] - R[z][0]) / (q[z] - k[z])
+            k[z] = float(np.clip(k[z] + .8 * e[z] / pente[z], -1.6, 1.6))
+    return P, H, TL, R
+P, H, TL, R = regler()
+if MASSE:
+    essais = [(maigre, volume(P) * DENSITE)]; maigre = 0.0
+    for _ in range(6):
+        V0 = corps(MUSCLE, maigre); P, H, TL, R = regler(); essais.append((maigre, volume(P) * DENSITE)); print("corpulence", essais[-1])
+        if abs(essais[-1][1] - MASSE) < .05: break
+        (a0, m0), (a1, m1) = essais[-2:]; maigre = float(np.clip(a1 + (MASSE - m1) * (a1 - a0) / (m1 - m0), -.9, .9))
 print("après :", {z: round(R[z][0], 1) for z in R}, "réglages", {z: round(x, 2) for z, x in k.items()})
 vol = volume(P); masse = vol * DENSITE
 print("volume", round(vol * 1000, 1), "L, masse", round(masse, 1), "kg, IMC", round(masse / TAILLE ** 2, 1))
@@ -277,8 +291,8 @@ for z, (per, loop) in R.items():
 meta.update({"taille": TAILLE, "volume_l": round(vol * 1000, 1), "masse": round(masse, 1),
   "bones": [{"name": b.replace(".", "_"), "parent": -1 if not rig["bones"][b]["parent"] else bi[nearest(rig["bones"][b]["parent"])],
              "head": rnd(H[b]), "tail": rnd(TL[b])} for b in order]})
-OUT.mkdir(exist_ok=True); (OUT / "body.bin").write_bytes(blob)
-json.dump(meta, open(OUT / "body.json", "w"), separators=(",", ":"))
+OUT.mkdir(exist_ok=True); (OUT / f"{PROFIL}.bin").write_bytes(blob)
+json.dump(meta, open(OUT / f"{PROFIL}.json", "w"), separators=(",", ":"))
 print({n: (m["v"], m["t"]) for n, m in meta["meshes"].items()}, len(blob) // 1024, "Ko")
 for b in order:
     if not b.startswith("finger") and not b.endswith(".R"): print(b, rnd(H[b]))

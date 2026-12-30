@@ -57,7 +57,10 @@ button.tete:hover { background: #e6ebf3; } button.tete[aria-pressed=true] { back
 .p { font-size: .8rem; font-weight: 600; } .p::before { content: ""; display: inline-block; width: .62em; height: .62em; border-radius: 50%; margin-right: .4em; border: 2px solid var(--bleu); vertical-align: -.02em; }
 .p.mesure::before { background: var(--bleu); } .p.calcul::before { background: linear-gradient(90deg, var(--bleu) 50%, transparent 50%); }
 .p.donne::before { background: var(--encre); border-color: var(--encre); } .p.vide::before { display: none; }
-.exo { font-size: 2.3rem; line-height: 1.05; font-weight: 800; font-stretch: 75%; color: var(--piste); }
+.top { list-style: none; padding: 0; counter-reset: rang; } .top { margin-top: 18px; } .top > li { counter-increment: rang; position: relative; padding: 18px 0 20px 3.4rem; border-top: 1px solid var(--ligne); margin: 0; }
+.top > li::before { content: counter(rang); position: absolute; left: 0; top: 11px; font-size: 3rem; line-height: 1; font-weight: 800; font-stretch: 75%; color: var(--piste); }
+.top h3 { margin: 0; font-size: 1.45rem; line-height: 1.15; font-stretch: 82%; } .top li > p { margin-top: 8px; } .top .dose { font-weight: 600; margin-top: 4px; } .top .niveau { font-size: .9rem; color: var(--doux); margin-top: 0; }
+.semaine td:last-child { font-weight: 400; } #veille li span { display: block; font-size: .88rem; color: var(--doux); }
 .part + p { margin-top: 14px; }
 .legende { margin-top: 18px; font-size: .92rem; color: var(--doux); } .legende .p { color: var(--encre); }
 .part { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--ligne); } .part div { padding: 10px 0; border-bottom: 1px solid var(--ligne); }

@@ -1,0 +1,26 @@
+name: Veille scientifique
+on:
+  schedule:
+    - cron: '17 5 * * 1' # chaque lundi matin
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: veille
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tools/veille.mjs
+      - name: Enregistrer et republier la page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Veille scientifique du $(date +%F)"
+          git pull --rebase --quiet && git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds"

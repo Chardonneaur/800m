@@ -35,6 +35,13 @@ const valeur = {}; GROUPES.flatMap((g) => g.lignes).forEach((l) => { if (l.ruban
 const [ACT, CIB] = COUREURS.map((c) => c.course);
 ACT.splits.forEach(([d, t], i) => { const u = CIB.splits[i][1]; $('plan').append(el('tr', {}, ...[`${d} m`, mmss(t), mmss(u), `${fr(t - u)} s`].map((x) => el('td', { textContent: x })))); });
 for (const [t, href] of Object.values(SOURCES)) $('sources').append(el('li', {}, el('a', { href, textContent: t })));
+// Veille hebdomadaire (tools/veille.mjs). Absente ou illisible, la page s'affiche sans elle.
+fetch('assets/veille.json', { cache: 'no-cache' }).then((r) => r.json()).then(({ verifie, etudes }) => {
+  const date = (d) => new Date(`${d}T12:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  if (!etudes.length) return; $('veille-date').textContent = date(verifie);
+  for (const e of etudes) $('veille-liste').append(el('li', {}, el('a', { href: `https://doi.org/${encodeURI(e.doi)}`, textContent: e.titre, lang: 'en' }), el('span', { textContent: `${e.type}, ${date(e.date)}` })));
+  $('veille').hidden = false;
+}).catch(() => {});
 // Éléments propres aux coureurs affichés : lignes du chrono, noms, étiquettes, passages sur le curseur.
 const etiquettes = $('scene').appendChild(el('div', { id: 'etiquettes' }));
 for (const c of COUREURS) {

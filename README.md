@@ -1,6 +1,6 @@
 # De 2:23 à 2:00 sur 800 m
 
-Deux coureurs en 3D (homme, 41 ans, 177 cm) courent côte à côte : l'actuel, 73 kg en 2:23, et la cible, 66 kg en 2:00. La page donne l'exercice de renforcement prioritaire et compare masse, tours de mesure, moteur, foulée et plan de course.
+Deux coureurs en 3D (homme, 41 ans, 177 cm) courent côte à côte : l'actuel, 73 kg en 2:23, et la cible, 66 kg en 2:00. La page donne un top 5 d'exercices de renforcement et compare masse, tours de mesure, moteur, foulée et plan de course.
 
 **Voir la page : <https://chardonneaur.github.io/800m/>**
 
@@ -19,6 +19,10 @@ Deux coureurs en 3D (homme, 41 ans, 177 cm) courent côte à côte : l'actuel, 7
 Du profil actuel, seuls le poids et le chrono sont connus. Ses tours, sa masse grasse et son moteur sont estimés : remplacer les valeurs dans `js/donnees.js` et `tools/build_body.py` par de vraies mesures.
 
 Les études utilisées portent sur de jeunes coureurs d'élite et, pour la foulée, sur des femmes d'élite. L'adaptation à un homme de 41 ans est une extrapolation, signalée ligne par ligne sur la page. Ce n'est ni un avis médical, ni une garantie de chrono.
+
+## Veille scientifique
+
+Chaque lundi, `.github/workflows/veille.yml` lance `tools/veille.mjs`, qui cherche les études récentes sur Europe PMC et met à jour `assets/veille.json`. Le classement des exercices ne change jamais tout seul : il faut lire les études, puis modifier `index.html`.
 
 ## Lancer en local
 

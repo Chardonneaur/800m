@@ -27,7 +27,8 @@ if (quoi === 'foulee') {
   await p.evaluate(() => { __app.etat.t = 45.5; }); await img('face', () => __app.vue('face', true)); await img('stade', () => __app.vue('stade', true));
   await img('seul', () => { __app.vue('profil', true); __app.qui('actuel'); }); await img('fini', () => { __app.qui('duo'); __app.etat.t = 130; });
 } else if (quoi === 'texte') {
-  await p.setViewportSize({ width: 1440, height: 1150 }); await img('texte', () => scrollTo(0, 190)); await p.setViewportSize({ width: 390, height: 844 }); await img('texte-m', () => scrollTo(0, 330));
+  await p.setViewportSize({ width: 1440, height: 1150 }); await p.waitForSelector('#veille:not([hidden])'); for (const [n, e] of [['a', '#priorite'], ['b', '.top li:nth-child(4)'], ['c', '#veille']]) { await p.evaluate((q) => scrollTo(0, document.querySelector(q).getBoundingClientRect().top + scrollY - 20), e); await p.screenshot({ path: `${out}/texte-${n}.png`, clip: { x: 896, y: 0, width: 544, height: 1150 } }); }
+  await p.setViewportSize({ width: 390, height: 844 }); await p.evaluate(() => scrollTo(0, document.querySelector('.top').offsetTop - 560)); await p.screenshot({ path: `${out}/texte-m.png` });
   console.log('débordement', await p.evaluate(() => document.documentElement.scrollWidth - innerWidth));
 } else if (quoi === 'squat') {
   await p.evaluate(() => __app.mode('squat'));

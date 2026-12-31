@@ -1,5 +1,5 @@
 // Contrôle de la foulée (glissement, extension, sol) et captures d'écran.
-// Usage : PLAYWRIGHT_DIR=… node tools/controle.mjs URL DOSSIER foulee|cycle|vues|mesures|texte|squat|exercices|gestes [nom]|exercices-mobile|bas|mobile|lecture|gros|apercu (à lancer en parallèle)
+// Usage : PLAYWRIGHT_DIR=… node tools/controle.mjs URL DOSSIER foulee|cycle|vues|mesures|texte|squat|exercices|gestes [nom]|exercices-mobile|repas [mobile]|bas|mobile|lecture|gros|apercu (à lancer en parallèle)
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 const { chromium } = createRequire(process.env.PLAYWRIGHT_DIR ? process.env.PLAYWRIGHT_DIR + '/' : import.meta.url)('playwright');
@@ -73,6 +73,13 @@ if (quoi === 'foulee') {
   await img('visage', vise, [[-.7, 1.7, 1.3], [0, 1.6, 0]]); await img('buste', vise, [[1.4, 1.5, 1.8], [0, 1.3, 0]]);
   await img('epaule', vise, [[-1.2, 1.7, -1.6], [0, 1.3, 0]]);
   await p.evaluate(() => __app.mode('mesures')); await img('pieds', vise, [[.9, .5, .9], [.1, .08, .05]]); await img('entier', vise, [[-1.6, 1.2, 4.6], [0, .9, 0]]);
+} else if (quoi === 'repas') { // l'état doit suivre les menus, l'ajout d'un aliment et le retour à la course
+  const large = lequel !== 'mobile'; if (!large) await p.setViewportSize({ width: 390, height: 844 });
+  await p.evaluate(() => document.querySelector('#mode [data-v=sante]').click()); const lire = () => p.evaluate(() => `${document.getElementById('bilan-titre').textContent} | ${document.getElementById('bilan-effets').children.length} effets`);
+  for (const m of ['complet', 'leger', 'vide']) { await p.evaluate((m) => document.querySelector(`#menus [data-v=${m}]`).click(), m); await img(`repas-${m}-${large ? 'large' : 'mobile'}`, () => { __app.REPAS.forme = __app.REPAS.bilan.forme; scrollTo(0, document.getElementById('repas').offsetTop - (innerWidth < 700 ? 410 : 0)); }); console.log(m, await lire()); }
+  await p.evaluate(() => document.querySelector('[aria-label="Ajouter : Eau"]').click()); console.log('eau +1', await lire()); await p.evaluate(() => document.querySelector('#duree [data-v=mois]').click()); console.log('3 mois', await lire());
+  for (const m of ['mesures', 'exercice', 'course']) await img(`retour-${m}-${large ? 'large' : 'mobile'}`, (m) => { __app.mode(m); scrollTo(0, 0); }, m);
+  console.log('teint rétabli', await p.evaluate(() => __app.COUREURS[0].corps.peau.material.color.getHexString()), 'débordement', await p.evaluate(() => document.documentElement.scrollWidth - innerWidth));
 } else if (quoi === 'lecture') {
   // Lecture réelle : le chrono doit avancer et la course finir à 2:00,0 pour 800 m.
   await p.setViewportSize({ width: 480, height: 420 });

@@ -25,6 +25,10 @@ export const SOURCES = {
   huit: ['Bachero-Mena et al., 2021 : musculation chez 13 coureurs de 800 m', 'https://doi.org/10.1519/jsc.0000000000003066'],
   masters: ['Piacentini et al., 2013 : force et économie de course chez des masters', 'https://doi.org/10.1519/jsc.0b013e3182794485'],
   hanche: ['Synthèse 2026 : hip thrust et performance', 'https://doi.org/10.7717/peerj.20785'],
+  nutrition: ['Thomas et al., 2016 : nutrition et performance, position commune ACSM', 'https://doi.org/10.1249/MSS.0000000000000852'],
+  reds: ['Mountjoy et al., 2023 : déficit énergétique relatif dans le sport, consensus du CIO', 'https://doi.org/10.1136/bjsports-2023-106994'],
+  eau: ['EFSA, 2010 : apports de référence en eau', 'https://doi.org/10.2903/j.efsa.2010.1459'],
+  fruits: ['OMS : alimentation saine', 'https://www.who.int/news-room/fact-sheets/detail/healthy-diet'],
   record: ['Progression du record du monde M40 du 800 m', 'https://en.wikipedia.org/wiki/Masters_M40_800_metres_world_record_progression'],
 };
 export const GROUPES = [

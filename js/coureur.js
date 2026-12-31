@@ -180,6 +180,20 @@ class Coureur {
     this.rootPos.y += this.H[this.id.foot_L].y - this.W[this.id.foot_L].y; this.fk(); this.ecrire();
   }
 
+ // Debout, pieds fixes. forme : 1 redressé, 0 voûté et pâle ; la respiration s'accélère avec la fatigue.
+  attitude(forme, t) {
+    const u = 1 - forme, a = this.H[this.id.foot_L], hx = this.jambe.hx, souffle = Math.sin(t * mix(1.5, 3.2, u)) * mix(.8, 2, u);
+    this.tronc([6 * u, 0, 0], [16 * u, 0, 0], [mix(-2, 16, u) - souffle, 0, 0], [mix(0, 22, u) + souffle * .6, 0, 0]); this.rootPos.copy(this.H[0]); this.fk();
+    const m = this.os('upperleg01_L').clone().add(this.os('upperleg01_R')).multiplyScalar(.5), h = this.H[this.id.upperleg01_L];
+    this.rootPos.add(new T.Vector3(0, h.y - mix(.004, .035, u), h.z - .05 * u).sub(m)); this.fk();
+    for (const s of 'LR') {
+      const sg = s === 'L' ? 1 : -1; this.jambeVers(s, new T.Vector3(sg * (hx + .03), a.y, a.z), new T.Vector3(sg * .12, 0, 1), rot(X, 0), 0);
+      this.brasPose(s, mix(-3, 24, u), mix(14, 10, u), mix(20, 9, u), 12, mix(22, 12, u), 0);
+    }
+    this.ecrire(); this.teint(u);
+  }
+  teint(u) { this.peau.material.color.set(0xb98262).lerp(new T.Color(0xa9a08c), .6 * u); }
+
   // Point d'appui de la barre : creux des trapèzes, mesuré sur la peau au repos.
   appuiBarre() {
     if (!this.appui) {

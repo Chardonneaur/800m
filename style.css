@@ -15,7 +15,7 @@ body { font: 400 1rem/1.55 Archivo, system-ui, sans-serif; color: var(--encre); 
 .actuel::before, .cible-c::before { content: ""; display: inline-block; width: .7em; height: .7em; margin-right: .45em; border-radius: 2px; background: var(--ambre); } .cible-c::before { background: #4d86e8; }
 #noms span { position: absolute; transform: translateX(-50%); background: var(--encre); color: #fff; font-weight: 600; padding: 5px 12px; border-radius: 4px; white-space: nowrap; pointer-events: none; }
 #scene[data-double]::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #fff; pointer-events: none; }
-body:not([data-mode=course]) #chrono, [data-mode=mesures] #commandes, body:not([data-mode=exercice]) :is(#geste, #exo), [data-mode=exercice] :is(#qui, #piste, #noms, #vues [data-v=stade]) { display: none; }
+body:not([data-mode=course]) #chrono, [data-mode=mesures] #commandes, [data-mode=sante] :is(#commandes, #noms, #qui), body:not([data-mode=sante]) #sante, body:not([data-mode=exercice]) :is(#geste, #exo), [data-mode=exercice] :is(#qui, #piste, #noms, #vues [data-v=stade]) { display: none; }
 #geste { position: absolute; left: 24px; top: 20px; z-index: 1; background: var(--encre); padding: 12px 18px; border-radius: 6px; pointer-events: none; width: 20.5rem; max-width: calc(100% - 48px); }
 #geste b { font-size: 2rem; line-height: 1; font-weight: 700; font-stretch: 75%; color: var(--jaune); } #geste p { margin-top: 5px; font-weight: 600; } #rep { font-variant-numeric: tabular-nums; }
 #geste #evite { font-weight: 400; color: #cfd8e6; } #exo { display: grid; grid-template-columns: repeat(3, 1fr); }
@@ -68,7 +68,18 @@ button.tete:hover { background: #e6ebf3; } button.tete[aria-pressed=true] { back
 .part dt { font-size: .92rem; color: var(--doux); } .part dd { font-size: 1.5rem; font-weight: 700; font-stretch: 80%; }
 .plan { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-variant-numeric: tabular-nums; } .plan th { text-align: left; font-size: .9rem; font-weight: 600; color: var(--doux); } .plan td, .plan th { padding: 8px 0; border-bottom: 1px solid var(--ligne); } .plan td { font-weight: 600; } .plan :is(td, th):not(:first-child) { text-align: right; }
 article ul { padding-left: 1.1em; } article li { margin-top: 9px; } .sources { font-size: .94rem; }
+#sante { position: absolute; left: 24px; top: 20px; z-index: 1; background: var(--encre); padding: 14px 18px 16px; border-radius: 6px; pointer-events: none; width: 17rem; }
+#sante > b { display: block; font-size: 2rem; line-height: 1; font-weight: 700; font-stretch: 75%; color: var(--jaune); } #sante > p { margin-top: 4px; color: #cfd8e6; font-size: .92rem; }
+#jauges > div { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: 10px; font-size: .88rem; } #jauges span { font-weight: 600; } #jauges em { font-style: normal; color: #cfd8e6; font-variant-numeric: tabular-nums; }
+#jauges u { flex: 0 0 100%; height: 7px; margin-top: 3px; background: #33445c; border-radius: 4px; overflow: hidden; } #jauges i { display: block; height: 100%; background: #5cc98a; transition: width .4s; } #jauges .moyen i { background: var(--ambre); } #jauges .bas i { background: #f0705c; }
+#repas .choix { width: fit-content; max-width: 100%; flex-wrap: wrap; margin-top: 8px; } #repas { scroll-margin-top: -20px; }
+#bilan { margin-top: 24px; padding: 14px 18px; background: #e6ebf3; border-radius: 6px; } #bilan h3 { margin: 0; }
+.aliment { display: grid; grid-template-columns: minmax(0, 1fr) 44px 1.6rem 44px; align-items: center; gap: 4px; padding: 5px 0; border-bottom: 1px solid var(--ligne); } .aliment > span { color: var(--doux); } .aliment b { color: var(--encre); font-weight: 600; margin-right: .3em; }
+.aliment button { background: var(--encre); font-size: 1.2rem; padding: 0; } .aliment button:hover { background: #26364c; } .aliment button:disabled { background: var(--ligne); color: var(--doux); cursor: default; } .aliment output { text-align: center; font-variant-numeric: tabular-nums; color: var(--doux); } .aliment .pris { color: var(--encre); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { #jauges i { transition: none; } }
+@media (min-width: 1081px) and (max-width: 1200px) { #mode { display: grid; grid-template-columns: 1fr 1fr; } }
 @media (max-width: 1080px) {
+  #sante { left: 12px; top: 12px; } #repas { scroll-margin-top: calc(62svh - 20px); }
   body { display: block; } #scene { height: 62svh; min-height: 400px; z-index: 2; }
   #chrono { left: 12px; top: 12px; padding: 9px 12px; } #choix { right: 12px; top: 12px; gap: 6px; } #commandes { left: 12px; right: 12px; bottom: 12px; }
   #temps { font-size: 2.2rem; }
@@ -76,6 +87,8 @@ article ul { padding-left: 1.1em; } article li { margin-top: 9px; } .sources { f
 }
 @media (max-width: 640px) {
   #scene { height: 66svh; min-height: 470px; } button { padding: 0 10px; font-size: .86rem; } #choix button { min-height: 36px; padding: 0 8px; } [data-mode=mesures] #choix { left: 12px; flex-direction: row; justify-content: space-between; } #geste { left: 12px; top: 64px; padding: 9px 12px; max-width: calc(100% - 24px); } #geste b { font-size: 1.5rem; } #geste p { font-size: .92rem; margin-top: 2px; } #direct thead, #direct :is(td, th):nth-child(n+3) { display: none; } #direct td { min-width: 4.2em; padding-left: 10px; font-size: .9rem; } #ecart { font-size: .9rem; margin-top: 2px; }
+  :is([data-mode=course], [data-mode=mesures]) #mode { display: grid; grid-template-columns: 1fr 1fr; }
+  [data-mode=sante] #scene { height: 48svh; min-height: 350px; } #repas { scroll-margin-top: calc(max(48svh, 350px) - 30px); } #sante { top: 62px; width: 12.2rem; padding: 10px 12px 12px; } #sante > b { font-size: 1.5rem; } #sante > p { font-size: .8rem; } #jauges > div { font-size: .78rem; margin-top: 6px; } #jauges u { height: 5px; margin-top: 1px; } #repas .choix button { padding: 0 9px; }
   #noms span { font-size: .84rem; padding: 3px 8px; } .tete { grid-template-columns: minmax(0, 1fr) 6.6rem 6.3rem; gap: 0 8px; } .tete .cible { font-size: 1.1rem; font-stretch: 75%; } .tete .act { font-size: .95rem; font-stretch: 75%; }
   .rang { gap: 6px; margin-bottom: 6px; } #vues { margin-left: 0; } .plein { min-width: 74px; min-height: 40px; order: 3; margin-left: auto; } #ralenti { order: 1; } #vues { order: 2; }
   #piste { height: 46px; } #reperes span { font-size: .74rem; padding-right: 4px; } #reperes b { display: none; } #curseur::-webkit-slider-thumb { height: 46px; } #curseur::-moz-range-thumb { height: 46px; }

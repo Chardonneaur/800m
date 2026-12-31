@@ -19,6 +19,7 @@
   <canvas id="vue" aria-label="Coureur en 3D sur une piste d’athlétisme. Glissez pour tourner autour."></canvas>
   <div id="chrono" aria-hidden="true"><b id="temps">0:00,0</b><table id="direct"><thead><tr><th></th><th>Distance</th><th>Vitesse</th><th>Pas</th></tr></thead><tbody></tbody></table><p id="ecart"></p></div>
   <div id="geste" aria-hidden="true"><b id="geste-nom">Demi-squat</b><p id="rep"></p><p id="consigne"></p><p id="evite"></p></div>
+  <div id="sante" aria-hidden="true"><b id="sante-etat"></b><p id="sante-duree"></p><div id="jauges"></div></div>
   <div id="noms" aria-hidden="true"></div>
   <p id="charge" role="status">Chargement du coureur…</p>
   <div id="commandes">
@@ -30,7 +31,7 @@
     <div id="piste"><div id="reperes" aria-hidden="true"></div>
       <input id="curseur" type="range" min="0" max="143" step="0.01" value="0" aria-label="Moment de la course"></div>
   </div>
-  <div id="choix"><div class="choix" id="mode" role="group" aria-label="Affichage"><button type="button" data-v="course">Course</button><button type="button" data-v="mesures">Mesures</button><button type="button" data-v="exercice">Exercices</button></div>
+  <div id="choix"><div class="choix" id="mode" role="group" aria-label="Affichage"><button type="button" data-v="course">Course</button><button type="button" data-v="mesures">Mesures</button><button type="button" data-v="exercice">Exercices</button><button type="button" data-v="sante">Repas</button></div>
   <div class="choix" id="exo" role="group" aria-label="Exercice affiché"></div>
   <div class="choix" id="qui" role="group" aria-label="Coureurs affichés"><button type="button" data-v="duo">Duo</button><button type="button" data-v="actuel">Actuel</button><button type="button" data-v="cible">Cible</button></div></div>
 </main>
@@ -77,6 +78,16 @@
     <p>Chez 13 coureurs de 800 m de haut niveau (1:43 à 1:58), un travail de force rapide et peu volumineux a amélioré le 800 m, comme le circuit training. Seul le premier a aussi amélioré le 200 m et le squat. Un petit essai sur des marathoniens de 44 ans va aussi dans le sens de la force maximale.</p>
     <p class="legende">Les doses sont adaptées pour tenir en deux séances et rester prudentes&nbsp;: elles ne reproduisent pas exactement les protocoles étudiés. Écarté du top 5&nbsp;: le hip thrust, dont le gain se transfère peu au sprint et au saut.</p>
     <div id="veille" hidden><h3>Dernières études repérées</h3><p>Recherche automatique chaque lundi sur Europe PMC, dernière le <span id="veille-date"></span>. Ces études ne sont pas encore prises en compte dans le classement&nbsp;: elles doivent d’abord être lues.</p><ul id="veille-liste"></ul></div>
+  </section>
+  <section id="repas"><h2>Ce qu’il mange, comment il va</h2>
+    <p>Composez la journée du coureur actuel&nbsp;: son état change en 3D. Choisissez aussi son entraînement et la durée de ce régime, car un repas manqué se rattrape, pas trois mois de manque.</p>
+    <h3>Sa journée</h3><div class="choix" id="jour" role="group" aria-label="Type de journée"></div>
+    <h3>Pendant combien de temps</h3><div class="choix" id="duree" role="group" aria-label="Durée du régime"></div>
+    <h3>Partir d’un exemple</h3><div class="choix" id="menus" role="group" aria-label="Exemples de journée"></div>
+    <div id="bilan" role="status"><h3 id="bilan-titre"></h3><ul id="bilan-effets"></ul></div>
+    <div id="aliments"></div>
+    <p class="legende">Seuils publiés&nbsp;: énergie disponible de 30 et 45&nbsp;kcal par kg de masse maigre (seuils établis chez des femmes, mal connus chez les hommes), glucides de 3 à 7&nbsp;g/kg selon l’entraînement, protéines de 1,2 à 2&nbsp;g/kg, 2&nbsp;l de boissons par jour hors sport, 400&nbsp;g de fruits et légumes. L’état global, la posture et le teint sont une illustration de ce modèle, pas une mesure.</p>
+    <p class="legende">Calcul pour 73&nbsp;kg et une masse maigre estimée à 60,5&nbsp;kg, avec des portions arrondies. Le fer, la vitamine D, les lipides et le sommeil ne sont pas comptés. Ce n’est pas un avis médical&nbsp;: une fatigue qui dure ou un rapport difficile à la nourriture se discutent avec un médecin.</p>
   </section>
   <section id="chemin"><h2>D’où viendront les 23 secondes</h2>
     <dl class="part"><div><dt>Poids seul, au mieux</dt><dd>2:23 → 2:09</dd></div><div><dt>Moteur et foulée</dt><dd>2:09 → 2:00</dd></div></dl>
